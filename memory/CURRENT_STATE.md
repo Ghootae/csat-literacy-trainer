@@ -94,6 +94,7 @@
    - 규칙 수정 절차: 규칙 추가·수정은 웹 스레드 논의 → 웹 Claude 충돌 검토 → Ghootae 결정 → CLI는 결정 문안을 그대로 반영. CLI는 규칙 파일을 스스로 고치지 않는다.
    - 칸별 진행·판정은 [PROGRESS-hard](../docs/experiments/set-pattern-2026-11-18/PROGRESS-hard.md), 전체 진행은 `docs/handoffs/ROADMAP-generation.md`. 지금 참: 생성 규칙 v6.2(D-0236), 다섯 칸 L4 확정(D-0237). 이력: [체크포인트](./checkpoints/2026-11-24-current-state-trim.md).
 8. 어려운 문제 다섯 칸 L4 확정(D-0237), 내용 일치 문항 규칙 v3 확정(D-0238), 밑줄 대상 이해 문항 규칙 v3 확정(D-0239), 어휘 문항 규칙 v3 확정(D-0240). 다음 = 세트 조립(쉬운 문항 3종 + 어려운 문항 칸). 진행 상황은 `docs/handoffs/ROADMAP-generation.md`.
+9. 2026-11-28 D-0241: 어려운 문제 10칸 모두 세트에 쓸 수 있음. 다음 = 세트 조립 설계(웹 스레드 '문제 세트 조립하고 시험하기').
 
 ## 금지선
 
