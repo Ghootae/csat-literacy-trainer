@@ -24,13 +24,13 @@ docs/handoffs/strategy/twin-gen/CLI-jt5-drug19-science-chain.md 를 읽고 코�
 이 지시문을 붙여 넣는 것이 아래 API 실행(상한 $2.5), codex 실행, 커밋·푸시의 승인이다.
 
 약어: SP = docs/experiments/set-pattern-2026-11-18, TD = docs/handoffs/strategy/twin-drug19, TG = docs/handoffs/strategy/twin-gen, HR = docs/handoffs/hard-review, J4B = $SP/jt4b, OUT = $SP/jt5
-RULES = $TG/RULES-joint-twin-v1.md 의 2절(R1~R9) + 7절 표 + 8절 전문(8-1~8-12). jt4b prep.py 방식으로 손 견본·jt 출력 예시·순위 서술은 뺀다(8-6~8-12 의 "jt4", "jt4b", "jt4c", "jt4d", "K1", "촬영 기사", "A와 같은 상가에서", "청소기가 필요한 이웃" 등 예문 포함). 뺀 줄을 기록한다.
+RULES = $TG/RULES-joint-twin-v1.md 의 2절(R1~R9) + 7절 표 + 8절 전문(8-1~8-13). jt4b prep.py 방식으로 손 견본·jt 출력 예시·순위 서술은 뺀다(8-6~8-12 의 "jt4", "jt4b", "jt4c", "jt4d", "K1", "촬영 기사", "A와 같은 상가에서", "청소기가 필요한 이웃" 등 예문 포함). 뺀 줄을 기록한다.
 CHAIN = $HR/RULES-chain-draft.md 의 2절(CH1~CH10)에서 "약물", "생체이용률", "분포 용적", "분자량", "지용성"이 든 괄호 예시와 문장을 뺀 판. 5~7절은 넣지 않는다. 뺀 줄을 기록한다. CHAIN 은 1a(설계도 쓰기)에는 넣지 않는다.
 TN = docs/handoffs/strategy/twin-noja16, TW = docs/handoffs/strategy/twin-gongsi12
 BP = $OUT/bp-api/BP-gen.md 전문(1a 단계 결과, A~I절). BPH = 그 H절 전문.
 ORIG = $HR/REVIEW-three-hard-items.md 의 "## 3. 기출 상위권: 약물" 절에서 '### 지문'(각주 포함)과 '#### 문항'(발문·〈보기〉 표·①~⑤)만. "<details>" 정답 풀이와 "원본 그림" 줄은 뺀다.
 
-0. 전제: 위 파일들($TW/BP-gen.md·$TN/BP-gen.md 에 H절, RULES 에 8-11·8-12, CHAIN 에 CH10 이 있는지 grep), $J4B/call.mjs, $J4B/prep.py, .env 의 OPENAI_API_KEY, `codex --version`. 없으면 멈추고 보고.
+0. 전제: 위 파일들($TW/BP-gen.md·$TN/BP-gen.md 에 H절, RULES 에 8-11·8-12·8-13, CHAIN 에 CH10 이 있는지 grep), $J4B/call.mjs, $J4B/prep.py, .env 의 OPENAI_API_KEY, `codex --version`. 없으면 멈추고 보고.
    checkout / stash / restore / reset / force push 금지. 남의 미커밋 파일은 커밋에 넣지 않는다. 규칙·설계도·jt1~jt4d 파일은 고치지 않는다.
    $J4B/call.mjs·prep.py 를 $OUT/ 로 복사해 출력 경로·재료만 바꾼다. 생성 gpt-6.2-sol, 개요 검토 gpt-6.1-sol.
    실행 전: 13번 × jt4b usage 호출당 평균으로 예상 금액을 적고 $2.5 를 넘으면 멈추고 보고. 누적이 $2.4 를 넘으면 멈추고 보고.
@@ -41,7 +41,7 @@ ORIG = $HR/REVIEW-three-hard-items.md 의 "## 3. 기출 상위권: 약물" 절�
 1a. API 설계도(유료 3).
    c1 쓰기(gpt-6.2-sol). 프롬프트(그대로):
    "너는 수능 국어 독서 영역 출제 연구자다. [원본 문항]은 수능 기출이다. 이 문항의 쌍둥이(주제가 다른 같은 짜임의 문항)를 만들 수 있게 생성용 설계도를 쓴다. [형식 예시]는 다른 두 기출(법, 인문)의 설계도다. 같은 절(A~I)과 같은 깊이로 쓰되, 내용은 이 원본에서만 끌어낸다. 정답은 원본 문항을 직접 풀어 확인한다.
-   H절은 [규칙] 8절의 선지 분해 절차를 따른다: 정답·경쟁 선지를 조각 명제로 쪼개고 → 조각마다 출처(지문 몇째 문단 / 〈보기〉)·참거짓 → 거짓 자리 → 추상 구조(예: [B(참) → X(참)] → A(참) ⇒ 거짓) → 역할 문장 → 거짓을 지우는 데 필요한 것(지문만 / 〈보기〉만 / 둘 다) → 실제 판단 종류(겉모양이 아니라 학생이 내리는 판단) → 미끼(정답 착각이 자연스러운 이유). 경쟁 선지는 '맞는데 틀려 보이는 선지' 하나를 골라 같은 방식으로 쪼갠다. 계산이 있으면 대상마다 계산을 적는다.
+   H절은 [규칙] 8절의 선지 분해 절차를 따른다: 정답·경쟁 선지를 조각 명제로 쪼개고 → 조각마다 출처(지문 몇째 문단 / 〈보기〉)·참거짓 → 거짓 자리 → 추상 구조 → 역할 문장 → 거짓을 지우는 데 필요한 것(지문만 / 〈보기〉만 / 둘 다) → 실제 판단 종류(겉모양이 아니라 학생이 내리는 판단) → 미끼(정답 착각이 자연스러운 이유, 규칙 8-13대로 겹마다 따로). 경쟁 선지는 '맞는데 틀려 보이는 선지' 하나를 골라 같은 방식으로 쪼갠다. 계산이 있으면 대상마다 계산을 적는다.
    I절은 〈보기〉 크기(표면 행·칸 수, 머리 문장 수; 이야기면 인물·사건·문장·글자 수)와 칸·사건 → 선지 대응을 적는다.
    출력 형식: '## A. 한 줄 설계' ~ '## I. 〈보기〉 크기'.
    [원본 문항] {ORIG} [규칙] {RULES 8절} [형식 예시 1: 공시 12 설계도] {$TW/BP-gen.md 전문} [형식 예시 2: 노자 16 설계도] {$TN/BP-gen.md 전문}"
