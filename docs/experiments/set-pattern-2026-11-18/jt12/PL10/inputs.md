@@ -1,0 +1,18 @@
+## bp1 (gpt-6.2-sol)
+- PL10/ORIG.txt
+- ../RULES8.txt (규칙 8절)
+- ../EX1.txt (공시 12 설계도, jt 출력 언급 뺌)
+- ../EX2.txt (노자 16 설계도)
+- ../EX3.txt (jt5/bp-api/BP-gen.md 약물 19 설계도)
+- ../V4-F.txt (V4 5절 F절 쓰는 법)
+
+## bp2 (gpt-6.1-sol)
+- PL10/bp-api/c1.md
+- ORIG.txt
+
+## bp3 (gpt-6.2-sol)
+- PL10/bp-api/c1.md
+- PL10/bp-api/c2.md
+- ORIG.txt
+- ../RULES8.txt
+

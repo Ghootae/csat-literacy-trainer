@@ -1,0 +1,68 @@
+## o (gpt-6.2-sol)
+- ../BL/ORIG.txt
+- ../BL/BP.md 전문
+- ../RULES.txt (jt5 RULES: 2절+7절 표+8절)
+- ../E.txt
+- ../V4-T1.txt
+- ../V4-PRIORITY.txt
+- ../V4-LAW.txt
+- ../banned-topics.md, ../BL/banned-own.md, ../BL/topics.md (주제 이름만)
+
+## r (gpt-6.1-sol)
+- BL-v1/outline.md ## 개요
+- ../BL/BP.md B·C·D·F·G·H·I절
+- ../BL/ORIG.txt
+- ../V4-T1.txt
+- ../V4-PRIORITY.txt
+- ../V4-TABLE.txt
+- ../V4-SCOPE.txt
+- ../TITLES-L.txt
+- 금지 주제 이름 목록
+- ../V4-LAW.txt
+
+## o2 (gpt-6.2-sol)
+- ../BL/ORIG.txt
+- ../BL/BP.md 전문
+- ../RULES.txt (jt5 RULES: 2절+7절 표+8절)
+- ../E.txt
+- BL-v1/outline.md ## 개요
+- BL-v1/outline-review.md
+- ../V4-PRIORITY.txt
+
+## rr (gpt-6.1-sol)
+- BL-v1/outline2.md ## 개요
+- ../BL/BP.md B·C·D·F·G·H·I절
+- ../BL/ORIG.txt
+- ../V4-T1.txt
+- ../V4-PRIORITY.txt
+- ../V4-TABLE.txt
+- ../V4-SCOPE.txt
+- ../TITLES-L.txt
+- 금지 주제 이름 목록
+- ../V4-LAW.txt
+
+## w (gpt-6.2-sol)
+- ../BL/ORIG.txt
+- ../BL/BP.md 전문
+- ../RULES.txt (jt5 RULES: 2절+7절 표+8절)
+- ../E.txt
+- BL-v1/approved.md
+
+## f (gpt-6.2-sol)
+- ../RULES.txt
+- ../E.txt
+- BL-v1/draft.md ## 지문·## 문항·## 분해표
+- BL-v1/check.md
+- BL-v1/struct-check.md
+- BL-v1/marks.txt (코드 점검 표시·정답 깊이 신호)
+- ../BL/BP.md G·H절
+- BL-v1/approved.md
+- ../BL/ORIG.txt
+
+## rw (gpt-6.2-sol)
+- BL-v1/final.md ## 지문·## 문항
+- ../BL/ORIG.txt 의 지문
+- ../style-L.md
+- ../V4-8B.txt (V4 부록 A)
+- ../E.txt (표현 규칙)
+
