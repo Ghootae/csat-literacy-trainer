@@ -16,3 +16,10 @@
 - ORIG.txt
 - ../RULES8.txt
 
+## bp3 (gpt-6.2-sol)
+- PL10/bp-api/c1.md
+- PL10/bp-api/c2.md
+- ORIG.txt
+- ../RULES8.txt
+- ../V4-F.txt (2차: 고치기에도 F절 단락)
+

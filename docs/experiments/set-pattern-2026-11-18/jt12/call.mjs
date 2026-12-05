@@ -55,13 +55,14 @@ const RULESREF = CHAINON ? '[규칙]과 [사슬 규칙]' : '[규칙]'; const CH_
 const needAI = t => ['A. 한 줄 설계', 'B.', 'C.', 'D.', 'E.', 'F.', 'G.', 'H.', 'I. 〈보기〉 크기'].filter(h => !new RegExp('^## ' + h.replace(/[.〈〉]/g, m => '\\' + m), 'm').test(t));
 const sect = (t, h) => { const i = t.lastIndexOf(h); if (i < 0) throw new Error(h + ' 없음'); return t.slice(i).trim(); };
 const bpSecs = letters => { const t = BP.split('\n'); const idx = t.map((l, i) => [l, i]).filter(([l]) => /^## [A-I]\./.test(l)); const out = []; idx.forEach(([l, i], k) => { if (letters.includes(l[3])) out.push(t.slice(i, k + 1 < idx.length ? idx[k + 1][1] : t.length).join('\n').trim()); }); return out.join('\n\n'); };
-const part = (doc, h) => { const m = [...doc.matchAll(new RegExp(h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n## |$)', 'g'))]; if (!m.length) throw new Error(h + ' 없음'); return m[m.length - 1][1].trim(); };
+const part = (doc, h) => { const m = [...doc.matchAll(new RegExp('(?<=^|\\n)[ \\t]*' + h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n## |$)', 'g'))]; if (!m.length) throw new Error(h + ' 없음'); return m[m.length - 1][1].trim(); };
 const bpIn = [`../${G}/ORIG.txt`, `../${G}/BP.md 전문`, '../RULES.txt (jt5 RULES: 2절+7절 표+8절)'].concat(CHAINON ? ['../CHAIN.txt'] : []);
 let prompt, out, need, inputs;
 if (STEP === 'rw') { out = `rw${WR}.md`; need = '## 바꾼 곳'; const src = process.env.CAND; if (!src) throw new Error('CAND 없음');
   inputs = [`${PAN}/${src}.md ## 지문·## 문항`, `../${G}/ORIG.txt 의 지문`, `../style-${SL}.md`, '../V4-8B.txt (V4 부록 A)', '../E.txt (표현 규칙)'];
   const dr = RD(src + '.md'); const op = ORIG.slice(ORIG.indexOf('## 지문') + 5, ORIG.indexOf('## 문항')).trim();
   prompt = `${R('V4-8B.txt')}\n[지문] ${part(dr, '## 지문')}\n[문항] ${part(dr, '## 문항')}\n[원본] ${op}\n[표현 규칙] ${E}\n[문체 견본] ${R(`style-${SL}.md`)}`;
+  if (process.env.RWFIX === '1') prompt += '\n지문은 문단으로 된 글로만 쓴다. 바꾼 내역·목록·표를 쓰지 않는다.';
 } else if (BPSTEP) {
   if (PAN !== G) throw new Error('설계도는 기출 폴더');
   const R8 = R('RULES8.txt'), EX1 = R('EX1.txt'), EX2 = R('EX2.txt'), EX3 = R('EX3.txt'); const B = f => RD('bp-api/' + f);
@@ -84,8 +85,10 @@ P6 지문 금지(D절): 쌍둥이가 쉬워지는 길(결론을 묶은 문장, �
 P7 비교 축: 원본 정답 판정에 실제로 그 대조(또는 그 중간 고리)가 필요한가? 더 정확한 축이 있는가?${POSNOTE}
 출력: '## 결론'(그대로 써도 됨 / 고친 뒤 써야 함), '## P1'~'## P6', '## P7'.
 [설계도] ${B('c1.md')} [원본 문항] ${ORIG}`;
-  } else if (STEP === 'bp3') { out = 'bp-api/c3.md'; need = 'AI'; inputs = [`${G}/bp-api/c1.md`, `${G}/bp-api/c2.md`, 'ORIG.txt', '../RULES8.txt'];
+  } else if (STEP === 'bp3') { out = 'bp-api/c3.md'; need = 'AI'; inputs = [`${G}/bp-api/c1.md`, `${G}/bp-api/c2.md`, 'ORIG.txt', '../RULES8.txt', '../V4-F.txt (2차: 고치기에도 F절 단락)'];
     prompt = `[설계도]는 네가 쓴 것, [검토]는 다른 연구자의 판정이다. '고칠 것'마다 고치고, 고치지 않는 것은 이유를 한 줄 적는다. 원본을 다시 풀어 확인한다. 출력: '## 검토 대응'(P1~P7 한 줄씩), 이어서 A~I 절 전체.
+${R('V4-F.txt')}
+검토 제안이 이 F절 규칙(나머지 세 선지는 고정하지 않음)과 어긋나면 따르지 않고, 따르지 않은 제안과 이유를 맨 끝에 적는다.
 [설계도] ${B('c1.md')} [검토] ${B('c2.md')} [원본 문항] ${ORIG} [규칙] ${R8}`;
   } else throw new Error('STEP 오류');
 } else if (STEP === 'o') { out = `outline${TR}.md`; need = '## 개요'; inputs = bpIn.concat(['../E.txt', '../V4-T1.txt', '../V4-PRIORITY.txt'].concat(LAW ? ['../V4-LAW.txt'] : [], [ `../banned-topics.md, ../${G}/banned-own.md, ../${G}/topics.md (주제 이름만)`]));

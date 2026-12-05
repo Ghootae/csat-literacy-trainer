@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = os.path.join(HERE, 'codex.lock')
 class EmptyCodex(Exception): pass
 def sec(src, h, required=True):
-    ms = list(re.finditer(re.escape(h) + r'\s*\n([\s\S]*?)(?=\n## |\Z)', src))
+    ms = list(re.finditer(r'(?m)^[ \t]*' + re.escape(h) + r'\s*\n([\s\S]*?)(?=\n## |\Z)', src))   # 제목은 줄 맨 앞만(2차: '### 지문' 을 '## 지문' 으로 읽던 오류)
     if not ms:
         assert not required, h; return ''
     return ms[-1].group(1).strip()

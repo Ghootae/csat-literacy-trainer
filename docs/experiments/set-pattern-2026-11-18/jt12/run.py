@@ -158,6 +158,21 @@ def kept_terms(src):
         if len(c) >= 5 and c[0] != '용어' and not set(c[0]) <= set('-: ') and c[4].replace('*', '').startswith('남김'):
             out += [w.strip(' *`\'"‘’“”') for w in re.split(r'[·/,()（）]', c[0]) if len(w.strip(' *`\'"‘’“”')) >= 2]
     return out
+def fmt8b(cand, wr):
+    """8b 출력의 형식 검사(2차 지시). 어긋난 이유 목록."""
+    try: body_, pre_ = sec(rd(f'rw{wr}.md'), '## 지문'), sec(rd(f'{cand}.md'), '## 지문')
+    except AssertionError: return ['지문 절 없음']
+    why = []
+    if re.search(r'(?m)^\s*[-*] ', body_): why.append('지문에 글머리표 줄')
+    if '→' in body_: why.append('지문에 →')
+    ln = lambda t: len(re.sub(r'\s', '', re.sub(r'\[\d+문단\]', '', t))); r = ln(body_) / ln(pre_)
+    if not 0.8 <= r <= 1.25: why.append(f'지문 길이 전 대비 {r:.3f}')
+    return why
+def call_rw(cand, wr, fix):
+    r = subprocess.run(['node', f'{J}/call.mjs'], env=dict(os.environ, PAN=PAN, STEP='rw', WR=wr, CAND=cand, RWFIX='1' if fix else ''), capture_output=True, text=True); log((r.stdout.strip().split('\n') or [''])[-1][:230])
+    if r.returncode == 5: return '상한 도달(부르지 않음)'
+    if r.returncode == 4: return '형식 실패'
+    if r.returncode: stop(f'rw 호출 rc={r.returncode} {r.stdout.strip()[-200:]} {r.stderr[-300:]}')
 def rewrite8b(cand, wr):
     used['8b'] = True
     def back(why):
@@ -165,10 +180,18 @@ def rewrite8b(cand, wr):
     wr_('pre8b.md', rd(f'{cand}.md')); wr_('pre8b-source.txt', cand + '\n')
     if not ex(f'rw{wr}.md') or ex(f'rw{wr}-FORMAT-FAIL.txt'):
         if ex(f'rw{wr}-FORMAT-FAIL.txt'): return back('형식 실패')
-        r = subprocess.run(['node', f'{J}/call.mjs'], env=dict(os.environ, PAN=PAN, STEP='rw', WR=wr, CAND=cand), capture_output=True, text=True); log((r.stdout.strip().split('\n') or [''])[-1][:230])
-        if r.returncode == 5: return back('상한 도달(부르지 않음)')
-        if r.returncode == 4: return back('형식 실패')
-        if r.returncode: stop(f'rw 호출 rc={r.returncode} {r.stdout.strip()[-200:]} {r.stderr[-300:]}')
+        err = call_rw(cand, wr, False)
+        if err: return back(err)
+    why = fmt8b(cand, wr)
+    if why and not ex(f'rw{wr}-fmt1.md'):   # 형식 실패면 문장을 덧붙여 한 번만 다시
+        shutil.copy(f'{D}/rw{wr}.md', f'{D}/rw{wr}-fmt1.md'); shutil.copy(f'{D}/rw{wr}-prompt.md', f'{D}/rw{wr}-fmt1-prompt.md')
+        open(f'{D}/8b-format.txt', 'a', encoding='utf8').write(f'1차 형식 실패(rw{wr}): ' + ', '.join(why) + '\n'); gline(f'8b 형식 실패({cand}): ' + ', '.join(why) + ' → 한 번 다시')
+        err = call_rw(cand, wr, True)
+        if err: return back(err)
+        why = fmt8b(cand, wr)
+    if why:
+        if ex(f'rw{wr}-fmt1.md'): open(f'{D}/8b-format.txt', 'a', encoding='utf8').write(f'재실행 형식 실패(rw{wr}): ' + ', '.join(why) + '\n')
+        return back('형식 실패: ' + ', '.join(why))
     pre, new = rd(f'{cand}.md'), rd(f'rw{wr}.md'); doc = f'post8b{wr}'; suf = sufof(doc)
     try:
         parts = [f'## {x}\n\n' + sec(new, '## ' + x) for x in ['지문', '문항']] + [f'## {x}\n\n' + sec(pre, '## ' + x) for x in ['정답', '경쟁 선지', '분해표', '용어표'] if sec(pre, '## ' + x, required=False)]
