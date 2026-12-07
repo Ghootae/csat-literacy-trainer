@@ -5,7 +5,7 @@ import os, re, sys, json, subprocess, shutil, fcntl, time
 J = 'docs/experiments/set-pattern-2026-11-18/jt14'; PAN = sys.argv[1]; D = f'{J}/{PAN}'
 sys.path.insert(0, J); from common import *
 G, VER = PAN.split('-'); GD = f'{J}/{G}'
-V1B = VER == 'v1b'   # jt14b: v1 을 v5.2(판단 모양·E-17·읽고 고치기)로 같은 주제로 다시. 바뀐 곳은 CHANGES-jt14b.md
+V1B = VER in ('v1b', 'v1c'); V1C = VER == 'v1c'   # jt14b: v1 을 v5.2(판단 모양·E-17·읽고 고치기)로 같은 주제로 다시. 바뀐 곳은 CHANGES-jt14b.md
 log = lambda *a: print(*a, flush=True)
 rd = lambda f: open(f'{D}/{f}', encoding='utf8').read()
 ex = lambda f: os.path.exists(f'{D}/{f}')
@@ -190,6 +190,7 @@ def build_rewrite_input(wbase, rin):
         out.append('- 정답 깊이(7-8, 신호): ' + d[:300]); has74 = has74 or not p.get('7-4', True) or d.startswith('얕아짐')
     out.append('\n[이 단계 게이트 기록 끝부분]\n' + '\n'.join(rd('gate.txt').strip().split('\n')[-8:]))
     if has74 and level != 'L3': out.append('\n' + DEEP_V52)
+    if V1C and ex('rewrite-input-extra.txt'): out.append('\n' + rd('rewrite-input-extra.txt').strip())   # jt14c: 사용자가 지시한 7-5 원인을 그대로 덧붙임
     wr_(rin, '\n'.join(out) + '\n')
 used = {'ground': False, '8b': False}
 def ground(cand, wr):
@@ -387,7 +388,9 @@ chosen = None
 try:
     for level, trs, wbase in [('L0', [''] if V1B else ['', '-r2'], ''), ('L1', ['-L1'], '-L1'), ('L2', ['-L2'], '-L2'), ('L3', ['-L3'], '-L3')]:
         route.append(level); wr_('level.txt', level + '\n')
-        tr, approved = plan(trs)
+        if V1C and level == 'L0' and ex('outline-rereview-L0-fact.md') and ex('outline2.md') and ex('L0-PRESET.txt'):   # jt14c 2단계: jt14b 의 L0 고친 개요가 §14 다시 검토를 통과해 그 개요로 쓰기부터
+            route.append('L0 개요(jt14b) → §14 다시 검토 통과'); tr, approved = '', 'outline2.md'; gline('L0: jt14b 의 L0 고친 개요를 §14 다시 검토(outline-rereview-L0-fact.md)로 승인')
+        else: tr, approved = plan(trs)
         if not approved: gline(f'{level}: 개요 통과 판 없음'); continue
         approve(tr, approved)
         chosen = write(wbase)

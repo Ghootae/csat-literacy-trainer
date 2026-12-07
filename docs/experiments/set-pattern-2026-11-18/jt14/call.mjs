@@ -6,9 +6,10 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const DIR = path.dirname(fileURLToPath(import.meta.url)); const require = createRequire(path.join(process.cwd(), 'package.json'));
 const PAN = process.env.PAN, STEP = process.env.STEP; const TR = process.env.TR || '', WR = process.env.WR || ''; const DRY = process.env.DRY === '1';
-if (!/^(GM7|AU17)(-v[12]b?)?$/.test(PAN || '')) throw new Error('판 이름 오류');
+if (!/^(GM7|AU17)(-v[12]b?|-v1c)?$/.test(PAN || '')) throw new Error('판 이름 오류');
 const G = PAN.split('-')[0];
-const V1B = PAN.endsWith('-v1b');   // jt14b(CLI-jt14b-v1-retry.md): v1 두 판을 v5.2 로 같은 주제로 다시. 아래 V1B 표시가 jt14b 에서 바뀐 곳(CHANGES-jt14b.md)
+const V1C = PAN.endsWith('-v1c');   // jt14c(CLI-jt14c-gm7-fact-rule.md): v1b 와 같되 V5 §14(주제는 실존, 세부는 논리만, 따로 기록). 바뀐 곳은 CHANGES-jt14c.md
+const V1B = PAN.endsWith('-v1b') || V1C;   // jt14b(CLI-jt14b-v1-retry.md): v1 두 판을 v5.2 로 같은 주제로 다시. 아래 V1B 표시가 jt14b 에서 바뀐 곳(CHANGES-jt14b.md)
 let OpenAI; if (!DRY) { for (const p of ['openai', path.join(process.cwd(), 'packages/pipeline/node_modules/openai'), path.join(process.cwd(), 'packages/app/node_modules/openai')]) { try { OpenAI = require(p); OpenAI = OpenAI.default ?? OpenAI; break; } catch {} }
   if (!OpenAI) throw new Error('openai 패키지를 찾지 못했습니다'); }
 if (!process.env.OPENAI_API_KEY && fs.existsSync('.env')) for (const line of fs.readFileSync('.env', 'utf8').split('\n')) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?([^"\n]*)"?\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }
@@ -23,7 +24,7 @@ const cost = (m, u) => { const p = PRICE[m]; const c = u?.input_tokens_details?.
 const LEDGER = path.join(DIR, 'cost-ledger.jsonl'), RES = path.join(DIR, 'cost-reserved.json'), LK = path.join(DIR, 'ledger.lockdir');
 const ledger = () => fs.existsSync(LEDGER) ? fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const sum = a => a.reduce((x, r) => x + (r.costUSD || 0), 0);
-const BASE = V1B ? +fs.readFileSync(path.join(DIR, 'cost-base-jt14b.txt'), 'utf8').trim() : 0;
+const BASE = V1B ? +fs.readFileSync(path.join(DIR, V1C ? 'cost-base-jt14c.txt' : 'cost-base-jt14b.txt'), 'utf8').trim() : 0;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function locked(fn) { for (let i = 0; ; i++) { try { fs.mkdirSync(LK); break; } catch { if (i > 600) throw new Error('장부 잠금 대기 초과'); sleep(100); } } try { return fn(); } finally { fs.rmdirSync(LK); } }
 const reserved = () => fs.existsSync(RES) ? JSON.parse(fs.readFileSync(RES, 'utf8')) : {};
@@ -38,7 +39,10 @@ const FIELD = { GM7: '사회(법)', AU17: '과학' }[G]; const POS = G === 'AU17
 const SL = { GM7: 'L', AU17: 'S' }[G];
 const CHAINON = fs.existsSync(path.join(GD, 'chain.flag')) && GR('chain.flag') === '사슬';   // 설계도 H절 방식(bp.py 가 chain.flag 에 적음)
 const CHAIN = CHAINON ? R('CHAIN.txt') : '';
-const T1 = R('V4-T1.txt'), PRIORITY = R('V4-PRIORITY.txt'), TABLE = R('V4-TABLE.txt'), SCOPE = R('V4-SCOPE.txt'), LAW = G === 'GM7' ? R('V4-LAW.txt') : '', TITLES = R(`TITLES-${SL}.txt`);
+const T1 = R('V4-T1.txt'), PRIORITY = R('V4-PRIORITY.txt'), TABLE = R('V4-TABLE.txt'), SCOPE = R('V4-SCOPE.txt'), LAW = G === 'GM7' ? (V1C ? R('V4-LAW.txt').replace('조문·요건은 확실히 아는 것만 쓴다', '조문·요건 세부가 확실하지 않으면 지문이 요건으로 명시하고 §14 기록에 남긴다') : R('V4-LAW.txt')) : '', TITLES = R(`TITLES-${SL}.txt`);
+// V5 §14 '바뀌는 곳'(jt14c): Q5 질문 끝 / 우선순위 판정 1번 설명 / 결론표 1번 불통과 줄
+const S14Q5 = V1C ? " 확실히 알지 못하는 세부는 '확인 못 함'으로 적되, 그것만으로 고칠 것·불통과로 판정하지 않는다. 대신 그 세부를 지문이 규칙으로 명시했는가, 지문 안에서 논리적 문제(모순·적용 범위 빈틈으로 정오가 갈림)가 있는가를 적는다." : '';
+const S14P1 = V1C ? " 1번은 주제(분야·제도·원리)의 실존과 중심 관계를 본다. 세부 조문·적용 범위·해석의 '확인 못 함'은 1번 불통과 사유가 아니다(§14)." : '';
 const CURRIC = R('CURRIC.md'), MAP = R(`MAP-${SL}.txt`), OSTEP = { GM7: 2, AU17: 3 }[G];   // CURRIC.md·V5 1절 단계 정의로 센 원본 주제의 교과 거리(근거는 CHANGES-from-jt13.md)
 const STEPDEF = "교과 거리(단계): 0 = 지문의 중심 개념이 [교과 개념표]의 개념 자체 / 1 = 교과 개념을 바로 적용한 대표 사례·제도 / 2 = 교과 밖 중간 개념 하나를 거침 / 3+ = 둘 이상 거치거나 닿지 않음.";
 // v5.1(V5 9·10절): 쓰기 지시 둘 [v5.1 쓰기 지시], 표 〈보기〉 지시, 개요 (14) 표 설계, 개요 검토 Q10
@@ -152,7 +156,7 @@ ${process.env.FMTFIX ? `[형식 실패] 지난번 설계도는 형식 확인에�
 ${T1}
 지금은 지문과 문항을 쓰지 않는다. 쓰기 전에 개요만 짠다. 개요에는 다음을 모두 넣는다.
 ${O0}
-(1) 주제와 개념: 첫 줄은 '주제 이름: …' 한 줄(고른 주제의 이름). 이어서 설계도 F절 '옮길 판단 구조'의 역할마다 이 주제에서 무엇으로 옮기는지(한 줄씩), 왜 이 주제가 F절을 만족하는지. 중심 개념이 실제로 설명되는 자료·분야를 적고, 개념 관계마다 "실제 원리 / 지문 가정" 표시를 단다.
+(1) 주제와 개념: 첫 줄은 '주제 이름: …' 한 줄(고른 주제의 이름). 이어서 설계도 F절 '옮길 판단 구조'의 역할마다 이 주제에서 무엇으로 옮기는지(한 줄씩), 왜 이 주제가 F절을 만족하는지. 중심 개념이 실제로 설명되는 자료·분야를 적고, 개념 관계마다 "실제 원리 / 지문 가정" 표시를 단다.${V1C ? " 표시의 값은 세 가지다: '실제 원리' / '지문 가정' / '실제 분야, 세부 미확인'(분야·제도는 실제로 있으나 그 세부 조문·수치·적용 범위가 실제와 맞는지 확실하지 않아 지문이 규칙으로 명시하는 것)." : ''}
 (2) 기능 구성표: 쌍둥이 문단마다 | 역할 | 이 문단이 다음 문단에 넘겨주는 것 | 새 정보 수 | 선지가 쓰는 정보 | 개념 뒤 구체 사례 |. 원본 G절과 같은 표를 원본에 대해서도 한 번 적어 나란히 둔다. 설계도 D절의 '갖출 것'을 어디에 두고 '말하면 안 될 것'을 어떻게 피하는지도 적는다. 절 끝에 '쌍둥이 문단 수: N' 한 줄(N은 숫자).
 (3) 〈보기〉 계획: 설계도 E·I절대로(줄 것 / 주지 말 것, 크기).
 ${O5}
@@ -181,16 +185,16 @@ ${Q1}
 ${Q2}
 ${Q3}
 ${Q4}
-Q5 사실: 정의·관계가 실제 내용과 맞는가? 맞음 / 과장·단순화 / 틀림 / 확인 못 함. 네가 확실히 아는 것만 '맞음/틀림'.
+Q5 사실: 정의·관계가 실제 내용과 맞는가? 맞음 / 과장·단순화 / 틀림 / 확인 못 함. 네가 확실히 아는 것만 '맞음/틀림'.${S14Q5}
 Q6 짜임: 원본 G절의 문단 역할과 견주어 나열로 읽힐 문단이 있는가? 기능 구성표대로라면 정보가 한 문단에 몰리지 않는가? 앞 문단이 뒤 문단의 핵심 개념을 이해하는 데 실제로 쓰이는가?
 Q7 나머지 셋: 각 선지가 〈보기〉 정보와 지문 문장을 실제로 써야 판정되는가? 〈보기〉 없이 지문만으로 풀리는 선지가 둘 이상인가? 다섯 선지가 서로 다른 판단을 묻는가? (나머지 세 선지가 원본 선지와 같은 판단을 물을 필요는 없다.)
 ${Q8}
 Q9 소재: (가) 중심 개념과 관계가 실제 분야에서 설명되는 것인가? 지문 가정으로만 세운 관계가 있는가? (나) 평가원이 이 주제로 독서 지문을 낼 만한가(교과와 이어지는 원리인가, 배울 가치가 있는가)? [기출 지문 제목]과 견주어 본다. 또 이 주제의 교과 거리(단계)를 [교과 개념표]로 세어 원본(${OSTEP}단계)과 견주어 적어라: '원본보다 가벼움(단계가 많음) / 같음 / 무거움'. ${STEPDEF} 이 비교는 신호로만 적고 통과·불통과에 넣지 않는다. (다) 내려놓은 조건이 5번뿐인가([조건 우선순위])? (라) 법 주제는 한국의 실제 법·제도만 쓴다. 외국 법이면 우선순위 1번 불통과.${LAW ? '\n' + LAW : ''}${Q10}
 [주제 규칙]
 ${T1}
-[우선순위 판정] 조건 우선순위 1번(실제로 있고 수능 지문감인 주제), 2번(문항 짜임), 3번(지문의 기능 구성과 구체성)을 각각 통과/불통과로 적고, 주제 금지 목록 위반 여부도 적는다. 어느 우선순위가 왜 안 맞는지 적는다.
+[우선순위 판정] 조건 우선순위 1번(실제로 있고 수능 지문감인 주제), 2번(문항 짜임), 3번(지문의 기능 구성과 구체성)을 각각 통과/불통과로 적고, 주제 금지 목록 위반 여부도 적는다. 어느 우선순위가 왜 안 맞는지 적는다.${S14P1}
 결론은 아래 [결론 표]로 낸다.
-${TABLE}
+${V1C ? TABLE.replace(' 또는 금지 목록 위반 |', ' 또는 금지 목록 위반.' + S14P1 + ' |') : TABLE}
 출력 형식: 맨 위 '## 결론'(그대로 써도 됨 / 고친 뒤 써야 함 / 주제를 바꿔야 함), 이어서 '## Q1'~'## Q${TABLEON ? 10 : 9}', '## 우선순위 판정'. 맨 마지막 줄은 아래 형식 그대로 적어라(코드가 읽는다): \`우선순위판정: 1=통과 ; 2=통과 ; 3=통과 ; 금지목록=통과\` 꼴(각 값은 통과 또는 불통과, 금지목록은 통과 또는 위반).
 [기출 지문 제목] ${TITLES}
 [주제 금지 목록] ${ban}
