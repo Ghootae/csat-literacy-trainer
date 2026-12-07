@@ -20,14 +20,22 @@ def _marks_of(bg):
         if len(toks) > 1 and re.match(r'\d', toks[0]): cands.append(toks[0])                      # '1차 조사' -> '1차'
         out.append((c0, cands, 'row'))
     return out
+def passage_repeats(src):
+    """jt14b(V5 §13, E-17): 지문 본문(〈보기〉·문항 제외)에서 같은 기호(ⓐ-ⓩ ㉠-㉭ ㉮-㉻)가 두 번 이상 나오면 ['㉯(2회)', …]"""
+    p = sec(src, '## 지문'); out = []
+    for m in dict.fromkeys(re.findall(r'[\u24d0-\u24e9\u3260-\u327b]', p)):
+        n = p.count(m)
+        if n >= 2: out.append(f'{m}({n}회)')
+    return out
 def bogi_marks(src):
-    """7-12 결과 줄: '7-12: 통과' 또는 '7-12: 실패 — 안 쓰인 표시 …'"""
-    q = sec(src, '## 문항'); bg = bogi(q); sc = '\n'.join(stem_choices(q)); miss = []
+    """7-12 결과 줄: '7-12: 통과' 또는 '7-12: 실패 — 안 쓰인 표시 …' 또는 '… — 지문 기호 반복 ㉯(2회)'(둘 다면 '; ' 로 이음)"""
+    q = sec(src, '## 문항'); bg = bogi(q); sc = '\n'.join(stem_choices(q)); miss = []; rep = passage_repeats(src)
     for mk, cands, kind in _marks_of(bg):
         if kind == 'cap': ok = bool(re.search(r'(?<![A-Za-z])' + mk + r'(?![A-Za-z])', sc))
         else: ok = any(c in sc for c in cands)
         if not ok: miss.append(mk)
-    return '7-12: 통과' if not miss else '7-12: 실패 — 안 쓰인 표시 ' + ', '.join(miss)
+    parts = (['안 쓰인 표시 ' + ', '.join(miss)] if miss else []) + (['지문 기호 반복 ' + ', '.join(rep)] if rep else [])
+    return '7-12: 통과' if not parts else '7-12: 실패 — ' + '; '.join(parts)
 def table_check(src):
     """7-14 결과 줄: '7-14: 통과' / '7-14: 실패 — 이유' / '7-14: 해당 없음(표 아님)'"""
     tl = [re.sub(r'^>\s*', '', l).strip() for l in bogi(sec(src, '## 문항')).split('\n') if re.match(r'^(>\s*)?\|', l.strip())]

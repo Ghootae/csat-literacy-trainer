@@ -6,8 +6,9 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
 const DIR = path.dirname(fileURLToPath(import.meta.url)); const require = createRequire(path.join(process.cwd(), 'package.json'));
 const PAN = process.env.PAN, STEP = process.env.STEP; const TR = process.env.TR || '', WR = process.env.WR || ''; const DRY = process.env.DRY === '1';
-if (!/^(GM7|AU17)(-v[12])?$/.test(PAN || '')) throw new Error('판 이름 오류');
+if (!/^(GM7|AU17)(-v[12]b?)?$/.test(PAN || '')) throw new Error('판 이름 오류');
 const G = PAN.split('-')[0];
+const V1B = PAN.endsWith('-v1b');   // jt14b(CLI-jt14b-v1-retry.md): v1 두 판을 v5.2 로 같은 주제로 다시. 아래 V1B 표시가 jt14b 에서 바뀐 곳(CHANGES-jt14b.md)
 let OpenAI; if (!DRY) { for (const p of ['openai', path.join(process.cwd(), 'packages/pipeline/node_modules/openai'), path.join(process.cwd(), 'packages/app/node_modules/openai')]) { try { OpenAI = require(p); OpenAI = OpenAI.default ?? OpenAI; break; } catch {} }
   if (!OpenAI) throw new Error('openai 패키지를 찾지 못했습니다'); }
 if (!process.env.OPENAI_API_KEY && fs.existsSync('.env')) for (const line of fs.readFileSync('.env', 'utf8').split('\n')) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*"?([^"\n]*)"?\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2]; }
@@ -16,12 +17,13 @@ const GEN_MODEL = 'gpt-6.2-sol', REVIEW_MODEL = 'gpt-6.1-sol', EFFORT = 'high';
 const PRICE = { 'gpt-6.2-sol': [2, 10, 0.1], 'gpt-6.1-sol': [2, 10, 0.1] };
 const MODEL = ['r', 'rr', 'bp2'].includes(STEP) ? REVIEW_MODEL : GEN_MODEL;
 // 호출 종류별 예상 최대비($): jt9·jt10 장부 최댓값에 여유(jt11 값 그대로)
-const EST = { bp1: 0.22, bp2: 0.10, bp3: 0.18, o: 0.27, r: 0.14, o2: 0.24, rr: 0.14, w: 0.18, f: 0.21, g: 0.21, rw: 0.16 };
-const CAP = +(process.env.CAP || 10), STOP_AT = +(process.env.STOP_AT || 9.6), PANCAP = 3.0; // 1차는 CAP=5 STOP_AT=5 로 실행
+const EST = { bp1: 0.22, bp2: 0.10, bp3: 0.18, o: 0.27, r: 0.14, o2: 0.24, rr: 0.14, w: 0.18, f: 0.21, g: 0.21, rw: 0.16, rfx: 0.25 };
+const CAP = +(process.env.CAP || 10), STOP_AT = +(process.env.STOP_AT || 9.6), PANCAP = +(process.env.PANCAP || 3.0); // 1차는 CAP=5 STOP_AT=5 로 실행. jt14b 는 CAP=5 STOP_AT=4.8 PANCAP=2.5, 이 지시분만 센다(cost-base-jt14b.txt = 시작 때 장부 합계를 뺌)
 const cost = (m, u) => { const p = PRICE[m]; const c = u?.input_tokens_details?.cached_tokens || 0; return ((u.input_tokens - c) * p[0] + c * p[2] + u.output_tokens * p[1]) / 1e6; };
 const LEDGER = path.join(DIR, 'cost-ledger.jsonl'), RES = path.join(DIR, 'cost-reserved.json'), LK = path.join(DIR, 'ledger.lockdir');
 const ledger = () => fs.existsSync(LEDGER) ? fs.readFileSync(LEDGER, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
 const sum = a => a.reduce((x, r) => x + (r.costUSD || 0), 0);
+const BASE = V1B ? +fs.readFileSync(path.join(DIR, 'cost-base-jt14b.txt'), 'utf8').trim() : 0;
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function locked(fn) { for (let i = 0; ; i++) { try { fs.mkdirSync(LK); break; } catch { if (i > 600) throw new Error('장부 잠금 대기 초과'); sleep(100); } } try { return fn(); } finally { fs.rmdirSync(LK); } }
 const reserved = () => fs.existsSync(RES) ? JSON.parse(fs.readFileSync(RES, 'utf8')) : {};
@@ -47,7 +49,8 @@ const Q10 = TABLEON ? "\nQ10 표 설계: (14)대로면 선지마다 정오가 �
 const li = t => t.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2).trim());
 const banned = () => li(R('banned-topics.md')).concat(li(GR('banned-own.md')), fs.existsSync(path.join(GD, 'topics.md')) ? li(GR('topics.md')) : []).join('; ');
 const NEWTOPIC = '주제는 그 분야의 교과서·백과사전·전문 자료에 실제로 설명되는 대상·원리이고, 평가원이 독서 지문으로 낼 만한 것(교과와 이어지고 배울 가치가 있는 원리)이어야 한다. 이름을 붙일 수 있다는 것만으로는 안 된다. 지문의 중심 개념과 그 관계는 그 분야의 실제 내용이어야 하고, 지문이 \'~라고 하자\'로 새로 세운 관계로만 잇지 않는다.';
-const TOPIC = () => `분야는 ${FIELD}. 원본과 이 목록의 주제는 피한다: ${banned()}. 고등학생이 처음 읽어도 낯설지 않은 소재를 고른다(규칙 E-12).` + (G === 'GM7' ? ' 실제로 있는 법·제도만 쓴다(가상 조례 금지).' : '') + ' ' + NEWTOPIC + (LAW ? '\n' + LAW + '\n' : '');
+const FIXED = V1B ? fs.readFileSync(path.join(DIR, `${G}-v1`, 'topic-r2.txt'), 'utf8').trim() : '';   // jt14b 주제 고정: 같은 기출 v1 의 주제(topic-r2.txt)
+const TOPIC = () => V1B ? `분야는 ${FIELD}. 이 판은 주제를 고르지 않는다. 주제는 "${FIXED}"로 고정한다(같은 주제를 일부러 쓴다. 주제 금지 목록 검사는 하지 않는다). 고등학생이 처음 읽어도 낯설지 않게 쓴다(규칙 E-12).` + (G === 'GM7' ? ' 실제로 있는 법·제도만 쓴다(가상 조례 금지).' : '') + (LAW ? '\n' + LAW + '\n' : '') : `분야는 ${FIELD}. 원본과 이 목록의 주제는 피한다: ${banned()}. 고등학생이 처음 읽어도 낯설지 않은 소재를 고른다(규칙 E-12).` + (G === 'GM7' ? ' 실제로 있는 법·제도만 쓴다(가상 조례 금지).' : '') + ' ' + NEWTOPIC + (LAW ? '\n' + LAW + '\n' : '');
 const FACT = SL === 'S'
   ? "실제 과학 가운데 네가 정의·관계를 확실히 아는 개념만 쓴다. 정의식은 학계 정의와 같게 쓰고, 단순화가 필요하면 〈보기〉 머리 문장에 '다른 조건은 고려하지 않는다'로 처리한다. 확실하지 않은 수치·관계는 쓰지 않는다. '보류', '확인 필요' 표시나 거절은 하지 않는다."
   : "네가 확실히 아는 개념·제도·학설만 쓴다. 실제 내용과 다르게 단정하지 않고, 확실하지 않은 내용은 쓰지 않는다. '보류', '확인 필요' 표시나 거절은 하지 않는다.";
@@ -62,6 +65,10 @@ const POSNOTE = POS ? "\n원본 발문은 긍정 발문(가장 적절한 것)이
 const REDO = "지난 판은 위 점검에서 걸렸다. 같은 자리가 걸리지 않게 쓴다. 설계도 H절과 LOCK 은 그대로 지킨다.";
 const RULESREF = CHAINON ? '[규칙]과 [사슬 규칙]' : '[규칙]'; const CH_MAT = CHAINON ? ` [사슬 규칙] ${CHAIN}` : '';
 // v5 4절 단계적 풀기. L2 부터 경쟁 선지 기준을 느슨하게, L3 은 설계도 H절 대신 문항 유형·발문 방향.
+// jt14b(V5 §11 판단 모양): 설계도 H절 뒤에 [H절 판단 모양](정답·경쟁 선지의 근거의 꼴·학생 걸음). L2 는 경쟁 선지 몫을, L3 은 전체를 뺀다.
+const SHLOCK = V1B ? GR('H-SHAPE-lock.txt') : '';
+const SHAPEBLK = V1B && LV < 3 ? `[H절 판단 모양] 정답·경쟁 선지는 소재·수치를 바꾸되 이 근거의 꼴과 학생 걸음을 지킨다.\n${LV === 2 ? SHLOCK.split('\n[경쟁 선지')[0] : SHLOCK}\n` : '';
+const SHAPE3 = SHAPEBLK ? " 점검 실패(특히 7-4·7-8)를 고칠 때 근거의 꼴이나 걸음을 바꿔 메우지 않는다. 원본에 없는 판별 절차·시험을 새로 들이거나 기준값을 계산하게 바꾸지 않는다. 대조가 약하다는 지적이면 원본과 같은 꼴(예: 구체 예시)로 대조를 또렷하게 한다." : '';   // V5 §11 심는 자리 3번 문장
 const L2COMP = "경쟁 선지는 정답과 같은 자료를 다른 판단으로 쓰는 그럴듯한 오답인가(H절의 판단 종류와 같을 필요 없음)";
 const L3S = "원본과 같은 문항 유형(〈보기〉 적용)과 발문 방향, 같은 분야, 비슷한 난도. 정답은 지문의 핵심 관계를 〈보기〉에 적용해야 풀린다.";
 const LOCKL = LV >= 3 ? L3S + " 검토 지적이나 검사 결과를 반영할 때 문항 유형과 발문 방향, 정답·경쟁 선지 번호, 〈보기〉의 값은 바꾸지 않는다. 너무 쉽다는 지적은 설계도 D절이 막으라고 한 길(결론을 미리 묶은 문장 등)을 막는 방식으로 고친다."
@@ -69,10 +76,11 @@ const LOCKL = LV >= 3 ? L3S + " 검토 지적이나 검사 결과를 반영할 �
 const SCOPEL = LV >= 3 ? "**2번(문항 짜임)이 보는 범위 [L3]:** 원본과 같은 문항 유형(〈보기〉 적용)과 발문 방향, 같은 분야, 비슷한 난도인가, 정답이 지문의 핵심 관계를 〈보기〉에 적용해야 풀리는가, " + L2COMP + "? " + SCOPE.slice(SCOPE.indexOf('**나머지 세 선지는'))
   : LV === 2 ? SCOPE + ' ' + L2COMP + '?' : SCOPE;
 if (LV >= 3 && !SCOPE.includes('**나머지 세 선지는')) throw new Error('V4-SCOPE 의 나머지 세 선지 문장 없음');
+const SCOPEL2 = SCOPEL + (SHAPEBLK ? ' ([H절 판단 모양]의 근거의 꼴·학생 걸음도 같은가)' : '');
 const REDOL = LV >= 3 ? REDO.replace('설계도 H절과 LOCK 은', 'LOCK 은') : REDO;
-const O0 = (LV >= 1 ? `(0) 주제 후보: 주제는 이 분야의 실제 원리·제도면 지도 밖이어도 된다. [교과 개념표]로 단계를 적는다(신호). ${STEPDEF} 원본 주제의 교과 거리는 ${OSTEP}단계다. 개요 (1) 앞에 후보 셋을 표로 낸다. | 주제 |`
+const O0 = V1B ? `(0) 주제: 이 판의 주제는 "${FIXED}"로 정해져 있다(주제를 고르지 않는다). 후보 셋 대신 이 주제 한 줄만 같은 표 형식으로 개요 (1) 앞에 적는다. | 지도 번호(없으면 없음) | 주제 | 중심 원리(그 분야 자료에 실제로 설명되는 것) | 가장 가까운 교과 개념(과목·번호) | 중간 개념 | 단계 | 설계도 F절 '옮길 판단 구조'를 이 원리로 옮길 수 있는가 |. ${STEPDEF} 원본 주제의 교과 거리는 ${OSTEP}단계다. 단계는 신호로만 적는다. 주제는 바꾸지 않고, F절을 어떻게 옮기는지를 (1)에 적는다.` : ((LV >= 1 ? `(0) 주제 후보: 주제는 이 분야의 실제 원리·제도면 지도 밖이어도 된다. [교과 개념표]로 단계를 적는다(신호). ${STEPDEF} 원본 주제의 교과 거리는 ${OSTEP}단계다. 개요 (1) 앞에 후보 셋을 표로 낸다. | 주제 |`
   : `(0) 주제 후보: [주제 지도]에서 고른다. 지도 안의 개념을 그대로 골라도 되고, 지도 속 두 개념 사이의 개념(두 항목 번호를 적음)을 골라도 된다. ${STEPDEF} 원본 주제의 교과 거리는 ${OSTEP}단계다. 개요 (1) 앞에 후보 셋을 표로 낸다. | 지도 번호 | 주제 |`)
-  + " 중심 원리(그 분야 자료에 실제로 설명되는 것) | 가장 가까운 교과 개념(과목·번호) | 중간 개념 | 단계 | 설계도 F절 '옮길 판단 구조'를 이 원리로 옮길 수 있는가 |. 먼저 설계도 F절 '옮길 판단 구조'를 옮길 수 있는 후보만 남기고, 그 안에서 단계가 낮은 후보를 먼저 고른다. 단계 한도는 없다. 원본보다 단계가 많은 후보를 고르면 이유를 한 줄 적는다. 셋 중 하나를 고르고 이유를 적는다.";
+  + " 중심 원리(그 분야 자료에 실제로 설명되는 것) | 가장 가까운 교과 개념(과목·번호) | 중간 개념 | 단계 | 설계도 F절 '옮길 판단 구조'를 이 원리로 옮길 수 있는가 |. 먼저 설계도 F절 '옮길 판단 구조'를 옮길 수 있는 후보만 남기고, 그 안에서 단계가 낮은 후보를 먼저 고른다. 단계 한도는 없다. 원본보다 단계가 많은 후보를 고르면 이유를 한 줄 적는다. 셋 중 하나를 고르고 이유를 적는다.");
 const O5 = LV >= 3 ? `(5) 정답 설계: ${L3S} 이 주제에서 정답을 어떻게 만드는지, 정답 시비 위험과 막는 문장.`
   : "(5) 정답 설계: 설계도 H절의 역할 문장·거짓 자리·미끼를 이 주제에서 무엇으로 옮기는지, 정답 시비 위험과 막는 문장.";
 const O6 = LV >= 2 ? `(6) 경쟁 선지 설계: ${L2COMP}. 이 주제에서 무엇으로 만드는지, 경쟁 선지 판정이 정답 판정을 대신하지 않는 이유.`
@@ -92,17 +100,23 @@ const Q4 = "Q4 경쟁 선지: " + (LV >= 2 ? L2COMP + '?' : "설계도 H절의 �
 const Q8 = LV >= 3 ? byL3('Q8 분해표', '') + " 개요 (9)·(13)의 'H절과 같은지'는 적혀 있어도 판정하지 않는다."
   : LV === 2 ? `Q8 분해표: 개요 (9)의 역할 문장·거짓 자리와 정답의 실제 판단 종류, (13)의 비교 축이 설계도 H절과 같은가? 정답의 판단 종류 자체가 바뀌었으면 표시했어도 불통과다. ${L2COMP}?`
   : "Q8 분해표: 개요 (9)의 역할 문장·거짓 자리·실제 판단 종류와 (13)의 비교 축이 설계도 H절과 같은가? 판단 종류 자체가 바뀌었으면 표시했어도 불통과다.";
-const DEEPFIX = LV >= 3 ? `정답이 얕아졌다는 표시가 있으면 다음에 맞도록 정답 선지와 관련 문장을 고친다: '${L3S}'` : "정답이 얕아졌다는 표시가 있으면 H절 '비교 축'이 정답 판정에 필요하도록 정답 선지와 관련 문장을 고친다.";
+const DEEPFIX = V1B && LV < 3 ? "정답이 얕아졌다는 표시가 있으면 [H절 판단 모양]의 근거의 꼴대로 비교 축이 드러나게 표현을 고친다. 새 판별 절차·시험·계산 걸음을 들이지 않는다. 표현으로 안 되면 고치지 않는다(7-8 은 신호)." : LV >= 3 ? `정답이 얕아졌다는 표시가 있으면 다음에 맞도록 정답 선지와 관련 문장을 고친다: '${L3S}'` : "정답이 얕아졌다는 표시가 있으면 H절 '비교 축'이 정답 판정에 필요하도록 정답 선지와 관련 문장을 고친다.";
 const needAI = t => ['A. 한 줄 설계', 'B.', 'C.', 'D.', 'E.', 'F.', 'G.', 'H.', 'I. 〈보기〉 크기'].filter(h => !new RegExp('^## ' + h.replace(/[.〈〉]/g, m => '\\' + m), 'm').test(t));
 const sect = (t, h) => { const i = t.lastIndexOf(h); if (i < 0) throw new Error(h + ' 없음'); return t.slice(i).trim(); };
 const bpSecs = letters => { const t = BP.split('\n'); const idx = t.map((l, i) => [l, i]).filter(([l]) => /^## [A-I]\./.test(l)); const out = []; idx.forEach(([l, i], k) => { if (letters.includes(l[3])) out.push(t.slice(i, k + 1 < idx.length ? idx[k + 1][1] : t.length).join('\n').trim()); }); return out.join('\n\n'); };
 const part = (doc, h) => { const m = [...doc.matchAll(new RegExp('(?<=^|\\n)[ \\t]*' + h + '[ \\t]*\\n([\\s\\S]*?)(?=\\n## |$)', 'g'))]; if (!m.length) throw new Error(h + ' 없음'); return m[m.length - 1][1].trim(); };
 const bpIn = [`../${G}/ORIG.txt`, `../${G}/BP.md 전문`, '../RULES.txt (jt5 RULES: 2절+7절 표+8절)'].concat(CHAINON ? ['../CHAIN.txt'] : []);
 let prompt, out, need, inputs;
-if (STEP === 'rw') { out = `rw${WR}.md`; need = '## 바꾼 곳'; const src = process.env.CAND; if (!src) throw new Error('CAND 없음');
+if (STEP === 'rfx') { out = `rf-fix${WR}.md`; need = '## 지문'; const src = process.env.CAND; if (!src) throw new Error('CAND 없음');   // jt14b(V5 §12 단계 2): 읽고 고치기(유료 한 번)
+  const MR = path.join(DIR, '..', '..', '..', 'handoffs', 'strategy', 'twin-gen', 'jt14', 'mock-readfix'); const QF = fs.readFileSync(path.join(MR, 'QF.md'), 'utf8').trim();
+  inputs = ['docs/handoffs/strategy/twin-gen/jt14/mock-readfix/QF.md (그대로)', `${PAN}/rf-read${WR}.md (걸리는 곳)`, `../${G}/H-SHAPE-lock.txt (원본 판단 모양, 정답·경쟁 선지 몫)`, `${PAN}/${src}.md (판 전체)`, '../E.txt (표현 규칙)', '../V51-WRITE.txt'].concat(TABLEON ? ['../V51-TABLE.txt'] : []);
+  const mile = R('V4-8B.txt').split('\n').filter(l => l.startsWith("출력에 '## 이정표 대조'"))[0]; if (!mile) throw new Error('V4-8B 이정표 대조 줄 없음');
+  const shp = LV >= 3 ? '(없음: L3 은 설계도 H절에 묶이지 않는다)' : (LV === 2 ? SHLOCK.split('\n[경쟁 선지')[0] : SHLOCK);
+  prompt = `${QF}\n[걸리는 곳] ${RD(`rf-read${WR}.md`)}\n[원본 판단 모양] ${shp}\n[판] ${RD(src + '.md')}\n[표현 규칙] ${E}${V51}\n${mile.replace('다시 쓰기 전 판([지문])', '고치기 전 판([판])').replaceAll('다시 쓴 판', '고친 판')}`;
+} else if (STEP === 'rw') { out = `rw${WR}.md`; need = '## 바꾼 곳'; const src = process.env.CAND; if (!src) throw new Error('CAND 없음');
   inputs = [`${PAN}/${src}.md ## 지문·## 문항`, `../${G}/ORIG.txt 의 지문`, `../style-${SL}.md`, '../V4-8B.txt (V4 부록 A + V5 8절 8b 지시 + 이정표 대조)', '../E.txt (표현 규칙)', '../V51-WRITE.txt'].concat(TABLEON ? ['../V51-TABLE.txt'] : []);
   const dr = RD(src + '.md'); const op = ORIG.slice(ORIG.indexOf('## 지문') + 5, ORIG.indexOf('## 문항')).trim();
-  prompt = `${R('V4-8B.txt')}\n[지문] ${part(dr, '## 지문')}\n[문항] ${part(dr, '## 문항')}\n[원본] ${op}\n[표현 규칙] ${E}${V51}\n[문체 견본] ${R(`style-${SL}.md`)}`;
+  prompt = `${R('V4-8B.txt')}\n[지문] ${part(dr, '## 지문')}\n[문항] ${part(dr, '## 문항')}\n[원본] ${op}\n${SHAPEBLK}[표현 규칙] ${E}${V51}\n[문체 견본] ${R(`style-${SL}.md`)}${SHAPE3 ? '\n' + SHAPE3.trim() : ''}`;
   if (process.env.RWFIX === '1') prompt += '\n지문은 문단으로 된 글로만 쓴다. 바꾼 내역·목록·표를 쓰지 않는다.';
 } else if (BPSTEP) {
   if (PAN !== G) throw new Error('설계도는 기출 폴더');
@@ -153,16 +167,16 @@ ${O13}${O14}
 출력 형식: '## 개요' 아래 (0)~(${TABLEON ? 14 : 13}) 절. 절 머리는 '### (0) …' ~ '### (${TABLEON ? 14 : 13}) …' 꼴로 쓴다.
 ${FACT}
 [조건 우선순위] ${PRIORITYL}
-[원본 문항] ${ORIG} [설계도] ${BP} [규칙] ${RULES}${CH_MAT} [표현 규칙] ${E}${V51}
+[원본 문항] ${ORIG} [설계도] ${BP} ${SHAPEBLK}[규칙] ${RULES}${CH_MAT} [표현 규칙] ${E}${V51}
 [교과 개념표] ${CURRIC}${LV >= 1 ? '' : `\n[주제 지도] ${MAP}`}`;
 } else if (STEP === 'r' || STEP === 'rr') { const src = STEP === 'r' ? `outline${TR}` : `outline2${TR}`; out = STEP === 'r' ? `outline-review${TR}.md` : `outline-rereview${TR}.md`; need = '## 결론';
   inputs = [`${PAN}/${src}.md ## 개요`, `../${G}/BP.md B·C·D·F·G·H·I절`, `../${G}/ORIG.txt`, '../V4-T1.txt', '../V4-PRIORITY.txt', '../V4-TABLE.txt', '../V4-SCOPE.txt', `../TITLES-${SL}.txt`, '../CURRIC.md', '금지 주제 이름 목록'].concat(LAW ? ['../V4-LAW.txt'] : []);
   const OL = sect(RD(src + '.md'), '## 개요');
   const own = fs.existsSync(path.join(D, `topic${TR}.txt`)) ? RD(`topic${TR}.txt`) : '';
   const tp = fs.existsSync(path.join(GD, 'topics.md')) ? li(GR('topics.md')) : []; const oi = tp.indexOf(`${own}(${PAN})`);
-  const ban = li(R('banned-topics.md')).concat(li(GR('banned-own.md')), oi < 0 ? tp : tp.slice(0, oi)).join('; ');
+  const ban = V1B ? '(없음: 이 판은 주제를 고정했다. 주제 금지 목록 검사는 하지 않는다. 우선순위 판정 줄의 금지목록은 통과로 적는다.)' : li(R('banned-topics.md')).concat(li(GR('banned-own.md')), oi < 0 ? tp : tp.slice(0, oi)).join('; ');
   prompt = `너는 수능 국어 독서 영역(${FIELD}) 문항 검토자다. 아래 [개요]는 다른 출제자가 지문을 쓰기 전에 짠 개요다. 개요를 고치지 말고 판정과 제안만 적는다. 질문마다 '통과 / 고칠 것 / 판단 못 함'과 이유 두세 줄, 고칠 것이면 제안 하나. ${FSPLIT}
-[2번(문항 짜임)의 범위] ${SCOPEL}
+[2번(문항 짜임)의 범위] ${SCOPEL2}
 ${Q1}
 ${Q2}
 ${Q3}
@@ -181,7 +195,7 @@ ${TABLE}
 [기출 지문 제목] ${TITLES}
 [주제 금지 목록] ${ban}
 [조건 우선순위] ${PRIORITYL}
-[개요] ${OL} [설계도] ${bpSecs('BCDFGHI')} [원본 문항] ${ORIG}
+[개요] ${OL} [설계도] ${bpSecs('BCDFGHI')} ${SHAPEBLK}[원본 문항] ${ORIG}
 [교과 개념표] ${CURRIC}`;
 } else if (STEP === 'o2') { out = `outline2${TR}.md`; need = '## 개요'; inputs = bpIn.concat(['../E.txt', `${PAN}/outline${TR}.md ## 개요`, `${PAN}/outline-review${TR}.md`, '../V4-PRIORITY.txt']);
   const OL = sect(RD(`outline${TR}.md`), '## 개요'), RV = RD(`outline-review${TR}.md`); const redo = process.env.NEEDRR === '1';
@@ -189,12 +203,12 @@ ${TABLE}
 ${LOCKL} ${FACT}
 출력 형식: '## 검토 대응'(Q1~Q9 한 줄씩), '## 개요'((0)~(${TABLEON ? 14 : 13}), 절 머리는 '### (0) …' ~ '### (${TABLEON ? 14 : 13}) …' 꼴). (1) 첫 줄 '주제 이름: …', (2) 기능 구성표(쌍둥이·원본 나란히)와 '쌍둥이 문단 수: N', (11) 용어표, (12) 내려놓은 조건, (13) 새 주제의 말로 옮긴 비교 축(| 원본의 일반 역할 | 새 주제의 대응 | 바꾼 곳 표시 |)${TABLEON ? '과 (14) 표 설계(행·열 이름, 선지마다 쓰는 칸과 정오를 가르는 계산·비교 한 줄)' : ''}을 빠뜨리지 않는다.
 [조건 우선순위] ${PRIORITYL}
-[원본 문항] ${ORIG} [설계도] ${BP} [규칙] ${RULES}${CH_MAT} [개요] ${OL} [검토] ${RV} [표현 규칙] ${E}${V51}`;
+[원본 문항] ${ORIG} [설계도] ${BP} ${SHAPEBLK}[규칙] ${RULES}${CH_MAT} [개요] ${OL} [검토] ${RV} [표현 규칙] ${E}${V51}`;
 } else if (STEP === 'w') { out = `draft${WR}.md`; need = '## 지문'; const redoW = WR.endsWith('-r2'), RWIN = `rewrite-input${WR.replace(/-r2$/, '')}.txt`; inputs = bpIn.concat(['../E.txt', `${PAN}/approved.md`], redoW ? [`${PAN}/${RWIN} (지난 판 점검의 실패 항목)`] : []);
   prompt = `너는 수능 국어 독서 영역(${FIELD}) 출제자다. [개요]대로 지문 한 편과 〈보기〉 문항 하나를 쓴다. 개요에 없는 개념·사실은 더하지 않는다. 지문 길이는 원본의 0.9~1.1배(공백 뺀 글자 수), 문단 수와 문단마다의 역할은 개요 (2) 기능 구성표대로. ${FSPLIT} 설계도 D절의 '갖출 것'을 갖추고 '말하면 안 될 것'을 쓰지 않는다. 〈보기〉는 설계도 E·I절대로 쓰고, 표가 있으면 마크다운 표로. 발문은 원본 문항과 같은 꼴. 정답 선지는 개요 (7)의 문법 꼴과 (9)의 조각을 지킨다. 나머지 네 선지는 판단 하나씩, 단순하게, ${CHAINON ? '' : '서로 다른 판단. '}${WRITE_E} ${EVENTS}${CHAINON ? ' ' + CHAINW : ''}${redoW ? ' ' + REDOL : ''}
 ${LOCKL} ${FACT}
 출력 형식: '## 지문'(문단 사이 빈 줄 하나), '## 문항'(발문, 〈보기〉, ①~⑤), '## 정답'(번호 하나), '## 경쟁 선지'(번호와 두 줄), '## 분해표'
-[원본 문항] ${ORIG} [설계도] ${BP} [규칙] ${RULES}${CH_MAT} [개요] ${RD('approved.md')} [표현 규칙] ${E}${V51}${redoW ? ' [지난 판 점검 결과] ' + RD(RWIN) : ''}`;
+[원본 문항] ${ORIG} [설계도] ${BP} ${SHAPEBLK}[규칙] ${RULES}${CH_MAT} [개요] ${RD('approved.md')} [표현 규칙] ${E}${V51}${redoW ? ' [지난 판 점검 결과] ' + RD(RWIN) : ''}`;
 } else if (STEP === 'f' || STEP === 'g') {
   const src = STEP === 'f' ? `draft${WR}` : process.env.CAND; if (!src) throw new Error('CAND 없음');
   const suf = src.startsWith('draft') ? WR : '-final' + WR;
@@ -206,13 +220,13 @@ ${LOCKL} ${FACT}
 ${LOCKL}
 출력 형식: '## 바꾼 곳'(바꾼 문장 전후, 이유 한 줄), '## 지문', '## 문항', '## 정답', '## 경쟁 선지', '## 분해표', '## 용어표', '## 문장표'
 [규칙] ${RULES} [지문] ${part(dr, '## 지문')} [문항] ${part(dr, '## 문항')} [분해표] ${part(dr, '## 분해표')} [검사] ${RD(`check${suf}.md`)} [구조 점검] ${RD(`struct-check${suf}.md`)}${STEP === 'g' ? ' [정답 근거 재확인] ' + RD(`answer-ground${WR}.md`) + ' [마지막 풀이] ' + opt(`solve-${src}.md`) : ''} [표현 규칙] ${E}${V51}
-[초고 점검 표시] ${marks}. 길이·문단은 개요 (2) 기능 구성표에 맞춰 고친다. ${DEEPFIX} 정답·경쟁 선지 번호와 정오는 바꾸지 않는다. [설계도 G절·H절] ${bpSecs('GH')} [개요] ${RD('approved.md')} [원본] ${ORIG}`;
+[초고 점검 표시] ${marks}. 길이·문단은 개요 (2) 기능 구성표에 맞춰 고친다. ${DEEPFIX} 정답·경쟁 선지 번호와 정오는 바꾸지 않는다. [설계도 G절·H절] ${bpSecs('GH')} ${SHAPEBLK}[개요] ${RD('approved.md')} [원본] ${ORIG}${SHAPE3 ? '\n' + SHAPE3.trim() : ''}`;
 } else throw new Error('STEP 오류');
 const TAG = BPSTEP ? '' : ['o', 'r', 'o2', 'rr'].includes(STEP) ? TR : WR; const NAME = STEP + TAG;
 fs.writeFileSync(path.join(D, NAME + '-prompt.md'), prompt);
 if (DRY) { console.log(NAME, 'DRY', prompt.length); process.exit(0); }
 // 장부 예약
-const refuse = locked(() => { const L = ledger(), res = reserved(); const tot = sum(L), pend = Object.values(res).reduce((a, r) => a + r.est, 0);
+const refuse = locked(() => { const L = ledger(), res = reserved(); const tot = sum(L) - BASE, pend = Object.values(res).reduce((a, r) => a + r.est, 0);
   const pan = sum(L.filter(r => r.pan === PAN)); const est = EST[STEP];
   if (tot >= STOP_AT || tot + pend + est > CAP) return [3, `장부 멈춤: 누적 $${tot.toFixed(3)} + 진행 $${pend.toFixed(2)} + 예상 $${est}`];
   if (!BPSTEP && pan + est > PANCAP) return [5, `상한 도달: 판 누적 $${pan.toFixed(3)} + 예상 $${est} > $${PANCAP}`];
@@ -232,7 +246,7 @@ const c = cost(MODEL, res.usage);
 const up = path.join(D, 'usage.json'); const log = fs.existsSync(up) ? JSON.parse(fs.readFileSync(up, 'utf8')) : [];
 log.push({ step: NAME, model: res.model, seconds: Math.round((Date.now() - t0) / 1000), optionDropped: dropped, costUSD: c, usage: res.usage }); fs.writeFileSync(up, JSON.stringify(log, null, 2));
 locked(() => { fs.appendFileSync(LEDGER, JSON.stringify({ time: new Date().toISOString(), pan: PAN, step: NAME, model: res.model, input_tokens: res.usage.input_tokens, cached_tokens: res.usage.input_tokens_details?.cached_tokens || 0, output_tokens: res.usage.output_tokens, costUSD: c }) + '\n'); const r = reserved(); delete r[KEY]; fs.writeFileSync(RES, JSON.stringify(r)); });
-console.log(`[${PAN}/${NAME}] 완료 ${Math.round((Date.now() - t0) / 1000)}초 $${c.toFixed(3)} (누적 $${sum(ledger()).toFixed(2)})`);
+console.log(`[${PAN}/${NAME}] 완료 ${Math.round((Date.now() - t0) / 1000)}초 $${c.toFixed(3)} (누적 $${(sum(ledger()) - BASE).toFixed(2)})`);
 const bad = m => { fs.writeFileSync(path.join(D, NAME + '-FORMAT-FAIL.txt'), m); console.log('형식 실패: ' + m); process.exit(4); };
 if (need === 'AI') { const miss = needAI(res.output_text); if (miss.length) bad('A~I 절 머리 없음: ' + miss.join(', '));
   if (STEP === 'bp3') { const t = res.output_text; fs.writeFileSync(path.join(D, 'BP.md'), t.slice(t.search(/^## A\./m)).trim() + '\n'); } }
