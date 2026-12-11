@@ -1,6 +1,6 @@
 # 작업 수형도
 
-갱신: 2026-11-19
+갱신: 2026-12-05
 
 병렬 작업의 갈래와 각 갈래의 다음 한 단계를 한눈에 보기 위한 지도다. 최상위 갈래는 제품
 기능 단위다. 노드는 한 줄 요약과 근거 번호만 담고, 사실의 상세는 아래 근거 표의 링크와
@@ -112,6 +112,11 @@
 │  │     별도 정리 문장 압력 조건 비교 설계 미결정
 │  └─○ 다른 유형 생성기·큰 표본 유형 범주화 — 난이도 축은 Q-0046          D-0220
 │
+├─● 고난도 〈보기〉 쌍둥이 — 기출의 풀이 구조를 새 주제로, 기준 절차 v2(확정 아님)  CP-L
+│     jt9 처음 보는 기출: 인문·법 쓸 만함, 과학 안 됨. 문항 짜임보다 지문 쓰기가 병목
+│     jt10: 인문·법 문체 견본 다시 쓰기 점검 통과, 과학 주제 두 번 탈락
+│     다음: Ghootae 가 READ-jt10 읽기, 과학 막힘(설계도 짜임 조건) 방안 결정
+│
 ├─● 수능형 지문 생성(구조 목록→생성기 v2→충실도 검사기) — 추천·판매용 전형성   CP-J
 │     검사기 보정 통과(r3a 따름·r3b 절반). 다음: 구조 지정 생성 3~4구조×2회   CP-J
 │
@@ -130,6 +135,7 @@
 | CP-I | [K4 확인 단계 실험](./checkpoints/2026-10-27-k4-blank-probe.md), [보고](../docs/experiments/k4-blank-probe-2026-10-27/REPORT-human.md) |
 | CP-J | [충실도 검사기 보정](./checkpoints/2026-11-16-fidelity-checker-calibration.md) |
 | CP-K | [생성 문항 대 실제 기출 비교](./checkpoints/2026-11-17-generated-items-vs-past-exam.md) |
+| CP-L | [jt9·jt10 쌍둥이](./checkpoints/2026-12-05-jt9-jt10-twin.md) |
 | D-0182 | [v5.3 보강판 채택](./decisions/D-0182-problem-feedback-v53-three-cell-adopted.md) |
 | D-0185 | [판정 v5.6 선지 읽기 보강](./decisions/D-0185-judge-reading-added-vs-stronger-v56.md), [보고](../docs/experiments/judge-reading-paraphrase-d1-2026-10-28/REPORT-human.md) |
 | D-0188 | [판정 v5.7-2 교정 질문](./decisions/D-0188-problem-feedback-v57-2-direct-questions.md), [보고](../docs/experiments/v57-regression-2026-10-29/REPORT-human.md) |

@@ -89,12 +89,11 @@
 
 6. 지문 생성(구조 목록 → 생성기 v2 → 충실도 검사기): 검사기 보정 통과(r3a 따름·r3b 절반, 사람 판단과 일치, [체크포인트](./checkpoints/2026-11-16-fidelity-checker-calibration.md)). 다음: 구조 지정 생성(3~4구조×2회), 인계 `docs/handoffs/2026-11-15-catalog-generator-v2-and-goals.md` 3.2절.
 
-7. 단단한 〈보기〉 세트(`docs/experiments/set-pattern-2026-11-18/`, 작업 규칙 `docs/handoffs/WORKING-RULES.md`, 2026-11-21):
-   - ③ 그래프 **끝**(11-25): 사회 그래프 L3 통과(참고 칸 1.81, 규칙 칸 0.81 무효), 2차 안 함. 과제: 수리 e4 조건 문장 삭제 방지, 재판정 결함 문항 내보내지 않기. [인계](../docs/handoffs/2026-11-25-graph-done.md)
-   - 규칙 수정 절차: 규칙 추가·수정은 웹 스레드 논의 → 웹 Claude 충돌 검토 → Ghootae 결정 → CLI는 결정 문안을 그대로 반영. CLI는 규칙 파일을 스스로 고치지 않는다.
-   - 칸별 진행·판정은 [PROGRESS-hard](../docs/experiments/set-pattern-2026-11-18/PROGRESS-hard.md), 전체 진행은 `docs/handoffs/ROADMAP-generation.md`. 지금 참: 생성 규칙 v6.2(D-0236), 다섯 칸 L4 확정(D-0237). 이력: [체크포인트](./checkpoints/2026-11-24-current-state-trim.md).
-8. 어려운 문제 다섯 칸 L4 확정(D-0237), 내용 일치 문항 규칙 v3 확정(D-0238), 밑줄 대상 이해 문항 규칙 v3 확정(D-0239), 어휘 문항 규칙 v3 확정(D-0240). 다음 = 세트 조립(쉬운 문항 3종 + 어려운 문항 칸). 진행 상황은 `docs/handoffs/ROADMAP-generation.md`.
-9. 2026-11-28 D-0241: 어려운 문제 10칸 모두 세트에 쓸 수 있음. 다음 = 세트 조립 설계(웹 스레드 '문제 세트 조립하고 시험하기').
+7. 단단한 〈보기〉 세트(`docs/experiments/set-pattern-2026-11-18/`, 작업 규칙 `docs/handoffs/WORKING-RULES.md`):
+   - 규칙 수정 절차: 웹 스레드 논의 → 웹 에이전트 충돌 검토 → Ghootae 결정 → CLI는 결정 문안 그대로 반영. CLI는 규칙 파일을 스스로 고치지 않는다.
+   - 칸별 판정 [PROGRESS-hard](../docs/experiments/set-pattern-2026-11-18/PROGRESS-hard.md), 전체 진행 `docs/handoffs/ROADMAP-generation.md`. 생성 규칙 v6.2(D-0236). 이력: [체크포인트](./checkpoints/2026-11-24-current-state-trim.md).
+8. 확정: 어려운 다섯 칸 L4(D-0237), 내용 일치·밑줄·어휘 규칙 v3(D-0238~0240), 어려운 10칸 모두 세트에 씀(D-0241). 세트 s1: T 1.375·C 1.000(미달), C 재시험 남음([체크포인트](./checkpoints/2026-11-29-s1-first-sets.md)).
+9. 고난도 〈보기〉 쌍둥이: 절차 `docs/handoffs/strategy/twin-gen/PROCEDURE-twin-v5.md`(v4 + 주제 지도·7-11·단계적 풀기). jt13 자동 통과 5/6·개요 통과 6/6, 통과 5판 모두 L0, 건축법 v2 는 판당 상한으로 멈춤, $8.50. jt17·jt20(솔 찾기+고치기, 정답 유지, 각 $1.1·$0.83). jt21(새 기출 셋 처음~끝): 3판 통과·끝 단계 a·b 정답 유지, $10.5(1차 상한 $11로 올림). 다음: 웹이 REPORT-jt21 로 비교 페이지 만들고 Ghootae 판정 → 10판 묶음 생산 여부 (jt13 [체크포인트](./checkpoints/2026-12-06-jt13-v5.md)).
 
 ## 금지선
 
