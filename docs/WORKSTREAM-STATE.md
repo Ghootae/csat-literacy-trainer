@@ -1,6 +1,6 @@
 # 작업 흐름 상태
 
-마지막 갱신: 2026-09-04 KST
+마지막 갱신: 2026-09-09 KST
 
 이 문서는 토픽을 바꿀 때 대화의 결론과 재개 지점을 잃지 않기 위한 장기 기억이다.
 현재 집중할 작업은 하나만 `CURRENT`로 두고, 나머지는 `PARKED`로 보존한다.
@@ -9,8 +9,43 @@
 
 | 작업 흐름 | 상태 | 다음 한 단계 |
 |---|---|---|
-| 문제 골드 | `CURRENT` | SEVP v01.01의 내진설계 잔여 쟁점을 사람 검토한 뒤 확대 검증 범위를 정한다. |
+| 문제 풀이 대화 | `CANARY_PASSED` | 제한 운영에서 판정 분포·계약 실패·질문 2/2 뒤 행동을 계측한다. |
+| 문제 골드 | `PARKED_OFFLINE` | 기존 자산은 오프라인 감사·회귀용으로 보존하고 런타임 의존성으로 사용하지 않는다. |
+| 문단 요약 대화 | `V2_NONPASS_REGRESSION_COMPLETE` | 15개 문단의 충분한 짧은 최초 응답으로 즉시 PASS를 확인한다. |
 | 문단 골드 자동 감사 | `PARKED` | 승인 문단 골드 16개와 의미 변이로 독립 감사 API를 검증한다. |
+
+---
+
+## 문제 풀이 대화
+
+### 현재 상태
+
+`CANARY_PASSED`
+
+문제 풀이 대화의 최초 판정부터 진단·교정·수정 확인·재선택 허용·상세 코칭까지 모든 런타임
+단계를 `SOURCE_DIRECT`로 고정했다. 완전한 원문, 발문, 보기·선지, 표지·이미지, 정답, 공식
+해설과 누적 학생 발화는 사용하지만 구조화된 명제·선지 주장·추론 경로·대표 오답 경로는
+런타임에 제공하지 않는다.
+
+정답 선택은 근거가 없거나 불충분하더라도 명시적 오류가 없으면 근거 미검증 정답으로 종료한다.
+오답의 명시적 오류에는 교정 질문, 근거 부족에는 진단 질문, 정확한 근거와 잘못된 선택의
+충돌에는 선택 적용을 다시 확인하는 교정 질문을 한다. `PATH_CLARIFIED`만으로는 재선택을
+허용하지 않고 실제 수정이 확인된 뒤에만 재선택으로 이동한다.
+
+- 운영 정책: `docs/PROBLEM-SOLVING-SOURCE-DIRECT-OPERATIONAL-POLICY-2026-09-08.md`
+- 최초 응답 비교 근거:
+  `docs/experiments/problem-evaluator-three-reference-combined-15-item-2026-09-06/REPORT.md`
+
+### 다음 한 단계
+
+로컬 구현과 회귀 검증은 완료됐다. `SourceDirectProblemBundle`과 공통 원문 직접 evaluator로
+전환했고, 서버는 더 이상 문제 풀이용 `ProblemQuestionGold` 파일을 열지 않는다. 빌드,
+클라이언트 타입 검사, 관련 단위 테스트 66개, 문제 풀이 브라우저 E2E 19개가 통과했다.
+
+대표 상태 6종의 실모형 canary도 완료했다. 최초 12호출 11/12에서 질문 2/2 뒤 실제 수정에도
+재선택을 막는 런타임 경계 오류를 발견·수정했고, 해당 3단계 재실행은 3/3 통과했다. 고유
+판정·전이 기준 최종 12/12, 총 15호출, 누적 비용 $0.168327이다. 다음 단계는 제한 운영에서
+`CLEAR_ERROR`·`UNCERTAIN` 분포, 질문 2/2 뒤 행동과 계약 검증 실패율을 계측하는 것이다.
 
 ---
 
@@ -18,7 +53,11 @@
 
 ### 현재 상태
 
-`CURRENT`
+`PARKED_OFFLINE`
+
+2026-09-08 결정에 따라 문제 골드는 학생용 문제 풀이 런타임의 선행 조건이 아니다. 기존
+생성·감사 산출물은 오프라인 문항 감사, 회귀 기대값, 교사·개발자 검토와 비교 연구를 위해
+보존한다. 아래 기록은 생산 실험의 이력이며 전 과정 원문 직접 런타임 정책을 대체하지 않는다.
 
 24문항 후보를 만든 실제 과정과 원래 계획한 전체 생산 파이프라인의 차이를 복원했다.
 문제 골드를 다시 만들기 전에, 24문항에 연결된 24개 지문의 문단 골드를 먼저 생성하고 그
@@ -153,6 +192,25 @@ A  공식 해설 감사
 모든 단계는 입력과 설정 해시를 확인해 중단 후 재개할 수 있다. 기존 문단 골드와 문제 골드는
 덮어쓰지 않고 별도 실험 폴더에 저장한다.
 
+### 현재 운영 기준선
+
+문단 골드 생산의 운영 기준선은 `PG-PROD-BATCH004-AUDIT-V1`로 고정했다. 배치004까지 반영한
+생성·수리의 일반화 규칙은 유지하고, 감사 경로는 통합 감사 v2 이전의 단일 감사 v1로 복귀한다.
+
+```text
+배치004 생성 규칙
+→ 단일 감사 v1
+→ 필요한 경우 자동 수리 1회
+→ 같은 감사 v1로 재감사 1회
+→ 미통과만 REVIEW_REQUIRED
+```
+
+정식 생산 실행기는 이미 이 경로를 사용하고 있었으므로 생산 코드의 되돌림은 필요하지 않았다.
+감사 v2·분리 감사·판정기 v1~v4와 관련 산출물은 재현 가능한 실험 기록으로 보존하지만 운영
+경로에서는 사용하지 않는다.
+
+- 기준선 문서: `docs/PARAGRAPH-GOLD-OPERATIONAL-BASELINE-2026-09-04.md`
+
 ### 중단 지점
 
 고위험 카나리 16개 문단의 최초 생성과 독립 감사를 완료했다. 감사가 요구한 경우 최대 2차
@@ -280,12 +338,167 @@ A  공식 해설 감사
 - 분리 감사 실험: `docs/experiments/paragraph-gold-split-audit-batch-004-2026-09-04/`
 - 평가 보고서: `docs/experiments/paragraph-gold-split-audit-batch-004-2026-09-04/EVALUATION-REPORT.md`
 
+이후 호출 수를 늘리지 않는 단일 통합 감사 v2와 필드 패치 수리를 별도 실험선으로 구현해
+배치004 문제 문단 4개의 최초 후보에 두 차례 회귀 실행했다. 두 실행 모두 알려진 문제 5개 중
+4개를 최초 감사에서 직접 검출했다. 보완 후 두 번째 실행에서는 3문단이 한 번의 패치 후 PASS했고,
+법 6문단의 계약 원칙 누락은 최초 감사가 놓쳤으나 재감사가 발견해 자동 승격을 차단했다.
+필드 패치는 선언된 target 밖의 골드를 재작성하지 않았다. 방향은 유효하지만 같은 입력에서
+놓치는 회귀 항목이 달라 아직 운영 기본값으로 승격하지 않았다.
+
+- 통합 감사 v2 보완 실행: `docs/experiments/paragraph-gold-integrated-audit-v2-batch004-regression-v2-2026-09-04/`
+- 평가 보고서: `docs/experiments/paragraph-gold-integrated-audit-v2-batch004-regression-v2-2026-09-04/EVALUATION-REPORT.md`
+
+통합 감사 v2에서 놓쳤던 법 6문단의 원칙 누락을 대상으로, 에이전트는 원칙·예외의 구조화 증거만
+제출하고 코드가 coverage PASS/FAIL을 계산하는 판정기 실험을 수행했다. 법 6문단의 결함은
+정확히 FAIL했고 완전한 양성 대조군인 법 5문단은 PASS했다. 그러나 법 7문단에서 앞 문단의 법
+우선 원칙을 끌어와 현재 문단의 누락으로 오판해 평가 가능한 비결함 7개 중 1개를 잘못 FAIL했다.
+따라서 기계 판정 방향은 유지하되, 원칙과 예외 양쪽이 대상 문단 자체에 근거를 가질 때만 문단
+coverage 검사를 수행하도록 범위를 교정하기 전에는 운영 기본값으로 승격하지 않는다.
+
+- 원칙–예외 기계 판정 실험: `docs/experiments/principle-exception-adjudicator-batch004-2026-09-04/`
+- 평가 보고서: `docs/experiments/principle-exception-adjudicator-batch004-2026-09-04/EVALUATION-REPORT.md`
+
+후속으로 대상 문단 proposition을 기준으로 하는 scope gate를 추가하고, 저장된 8개 응답을 API
+호출 없이 재판정했다. 법 6문단은 계속 FAIL, 법 5문단은 PASS를 유지했다. 앞 문단의 원칙을
+끌어와 잘못 FAIL했던 법 7문단은 `DEFER_TO_SOURCE_FIDELITY`로 분리되어 diagnostic coverage
+오탐이 1건에서 0건으로 줄었다. 다만 이 상태는 자동 PASS가 아니며, 다음 모델 계약에서 원칙과
+예외의 출처가 대상 문단인지 지문 맥락뿐인지 구조화한 뒤 제한적으로 재검사해야 한다.
+
+- scope gate 오프라인 실험:
+  `docs/experiments/principle-exception-scope-gate-offline-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/principle-exception-scope-gate-offline-2026-09-04/EVALUATION-REPORT.md`
+
+원칙·예외마다 `TARGET_PARAGRAPH`와 `PASSAGE_CONTEXT_ONLY`를 구조화한 v2를 법 p6·p5·p7과
+이전 저장 실패 대조군 2개에 제한 실행했다. 법 p7의 앞 문단 원칙은 정확히 범위 밖으로 분리했고
+두 대조군도 정상 처리했지만, 법 p6에서는 원칙을 직접 진술하지 않은 centralStory·AX1·MR1·MR2를
+암묵적 대비 근거로 인정하여 알려진 결함을 PASS했다. 기대 결과는 4/5, 비용은 $0.0874였다.
+출처 범위 문제는 개선됐지만 `직접 진술`과 `암묵적 전제`가 구분되지 않아 운영 승격은 금지한다.
+다음 교정은 층위별 coverage를 `EXPLICIT_EQUIVALENT`, `IMPLICIT_ONLY`, `ABSENT`로 분리하고
+코드는 첫 상태만 PASS 근거로 인정하는 것이다.
+
+- 출처 범위 v2 제한 실험:
+  `docs/experiments/principle-exception-adjudicator-v2-five-case-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/principle-exception-adjudicator-v2-five-case-2026-09-04/EVALUATION-REPORT.md`
+
+후속 v3에서는 proposition·centralStory·centralAxis·coreRelation별 coverage를
+`EXPLICIT_EQUIVALENT`, `IMPLICIT_ONLY`, `ABSENT`로 분해하고 직접 진술만 PASS 근거로 인정했다.
+법 p6은 원칙 proposition만 명시적이고 진단 3층위는 모두 암묵적이라고 판정되어 FAIL했고,
+법 p5는 PASS, 법 p7은 앞 문단 범위로 정확히 분리됐다. 법 p8은 사전 기대 PASS와 달리
+NOT_APPLICABLE이었으나, 원칙–예외보다 필수 조건·조건 분기 검사 대상이라는 기존 오류 분류와
+더 일치한다. 핵심 회귀 3개는 모두 성공했지만 1회 실행뿐이므로 운영 승격은 보류한다.
+
+- 명시성 라벨 v3 제한 실험:
+  `docs/experiments/principle-exception-adjudicator-v3-four-case-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/principle-exception-adjudicator-v3-four-case-2026-09-04/EVALUATION-REPORT.md`
+
+v3 안정성·블라인드 실험을 15회 수행했다. 법 p6 결함은 3/3 FAIL, 법 p7의 앞 문단 범위는
+3/3 OUT_OF_PARAGRAPH_SCOPE로 안정적이었다. 법 p5는 2회 PASS, 1회
+DEFER_TO_SOURCE_FIDELITY로 흔들렸는데, 원자 proposition P3·P4의 합을 직접 coverage가 아니라
+암묵적 결합으로 잘못 본 것이 원인이다. 블라인드 6개 중 법 p1은 법 모델의 한계·보완을
+원칙–예외로 과도하게 분류했고 나머지 5개는 정확했다. 정상 대조군 생산 차단은 0건이며 비용은
+$0.3317이었다. 다음 교정은 proposition ID 집합의 직접 합성을 허용하고 구조 유형을
+RULE_EXCEPTION·MODEL_LIMITATION_REMEDY·CONDITIONAL_BRANCH·OTHER로 분리하는 것이다.
+
+- v3 안정성·블라인드 실험:
+  `docs/experiments/principle-exception-adjudicator-v3-stability-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/principle-exception-adjudicator-v3-stability-2026-09-04/EVALUATION-REPORT.md`
+
+v3에서 남은 p5 원자 명제 결합과 p1 모델 한계·보완 오분류를 v4에서 교정했다. 구조 유형을
+`RULE_EXCEPTION`, `MODEL_LIMITATION_REMEDY`, `CONDITIONAL_BRANCH`, `OTHER`로 분리하고,
+여러 proposition이 추가 전제 없이 의미를 완성하면 `MULTIPLE_DIRECT_UNION`으로 직접 coverage를
+인정했다. 표적 회귀 결과 p5는 RULE_EXCEPTION·PASS 3/3, p1은 MODEL_LIMITATION_REMEDY·
+NOT_APPLICABLE 3/3이었다. 총 6회, 비용 $0.0905, 계약 경고 0건이다. 다음 단계는 v4를 기존
+전체 정상·결함 대조군에 적용해 p6·p7·p8과 비법률 문단의 회귀 여부를 확인하는 것이다.
+
+- v4 표적 회귀:
+  `docs/experiments/principle-exception-adjudicator-v4-regression-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/principle-exception-adjudicator-v4-regression-2026-09-04/EVALUATION-REPORT.md`
+
+가장 최근 통합 감사 v2와 판정기 v4를 한 감사 API 호출에 결합하여 문제 문단 4개와 정상
+대조군 6개에 적용했다. 문제 문단의 알려진 회귀 검사 5개 중 4개를 최초에 찾았고, v4의 직접
+목표였던 법 p6 계약 원칙 누락은 정확히 검출·수리되어 재감사 PASS했다. 그러나 법 p8의 필수
+조건 양상은 최초에 놓쳐 재감사 뒤에도 REPAIR_REQUIRED였고, 승인된 정상 대조군 6개 중 2개를
+수리 대상으로 분류했다. 계약 충돌은 0건, 호출은 18회, 비용은 $0.9981이었다. v4의 좁은 기계
+판정은 유효하지만 통합 감사 전체는 여전히 누락과 과잉 판정이 있어 실험 상태를 유지한다.
+
+- 통합 감사 v2+v4 실험:
+  `docs/experiments/paragraph-gold-integrated-audit-v2-v4-batch004-2026-09-04/`
+- 평가 보고서:
+  `docs/experiments/paragraph-gold-integrated-audit-v2-v4-batch004-2026-09-04/EVALUATION-REPORT.md`
+
+통합 감사 v2의 배치004 개선이 다른 지문에도 일반화되는지 확인하기 위해, 판정기 결합 전 v2를
+배치003 최초 후보 16개에 감사만 1회씩 적용했다. 기존 감사와 v2 모두 수리 후보 10/10을
+분류했으므로 문단 선별 개선은 없었다. 자동 수리 뒤까지 남았던 최초 결함 7개 중 v2가 새로 찾은
+것은 순차 변화를 인과로 표기한 PGC-010 한 건뿐이었다. 반면 기존 직접 PASS 대조군은 기존
+감사 6/6에서 v2 1/6으로 떨어졌다. 비용도 16회 기준 $0.3669에서 $0.7996으로 약 2.18배였다.
+따라서 `PG-AUDIT-C2` 후보인 감사 v2 전체는 운영 승격을 권하지 않으며, 추가 튜닝 없이 기존
+단일 감사·1회 수리·재감사를 유지한다. 층위 분리 원칙과 필드 패치 방식만 설계 자산으로 보존한다.
+
+- 배치003 회고 비교:
+  `docs/experiments/paragraph-gold-audit-v2-batch003-retrospective-2026-09-04/`
+- 의미 평가:
+  `docs/experiments/paragraph-gold-audit-v2-batch003-retrospective-2026-09-04/semantic-evaluation.json`
+- 평가 보고서:
+  `docs/experiments/paragraph-gold-audit-v2-batch003-retrospective-2026-09-04/EVALUATION-REPORT.md`
+
 ### 미해결 질문
 
 - 문제 골드가 새 문단 골드와 `ParagraphPropositionBundle`을 어떤 ID·버전 계약으로 참조할 것인가?
 - 24문항의 기존 B1 출력과 B2 후보를 그대로 재사용할 것인가?
 - 새로 확보한 공식 해설을 사용한 A 이후 B1을 다시 생성할 것인가?
 - C 감사 통과 결과를 사람 승인 없이 언제 `PRODUCTION_ELIGIBLE`로 둘 것인가?
+
+---
+
+## 문단 요약 대화
+
+### 현재 상태
+
+`V2_NONPASS_REGRESSION_COMPLETE`
+
+문단 요약은 `PS-DIALOGUE-SEMANTIC-GATE-V2`로 갱신했다. 모든 턴의 판정은 간결 골드가
+담당하고, `ERROR`는 간결 교정 질문으로 처리한다. `UNCLEAR`에서는 일부 중심 내용을 이미
+포착한 좁은 공백은 간결 골드로 묻고, 소재만 언급했거나 다음 진단 대상이 모호한 경우에만
+상세 골드를 관계 선택기로 사용한다. 후속 답변은 누적해 다시 간결 골드로 판정하며 질문은 최대
+3회다.
+
+42개 사례의 최대 3턴 비교에서 `PARTIAL`은 간결 방식이 우세했고, `TOPIC_ONLY`는 상세 골드가
+조기 PASS를 줄이고 실제 완성을 높였다. 모든 `UNCLEAR`에 상세 골드를 주면 질문의 정답 누출이
+늘었으므로 채택하지 않았다.
+
+V1의 직접 검토에서 충분한 이해를 부수 표현 누락 때문에 보류하고, 질문의 초점 제공까지
+정답 누출로 금지해 질문이 모호해지는 문제가 확인됐다. 독립 심사도 같은 과잉 기준과 학생
+발화 오독을 공유할 수 있어 기존 심사 수치를 정답표로 사용하지 않는다.
+
+`axis-dialogue-selective-v2`는 간결 게이트·누적 응답·오류 우선·최대 3회에 더해
+`TARGETED_GAP`/`SPARSE_GAP` 라우터와 상세 관계 입력 경계를 구현했다. V1의 최초 42사례 회귀에서
+실제 완성 34/42, 최종 판정 적절 38/42, 조기 PASS 4건, 중복 질문 0/84를 기록했지만
+질문 누출이 22/84였고 소재형 응답 라우팅 결함을 발견했다. 수정 후 취약 20사례 최초 질문
+canary에서는 라우트 20/20, `TOPIC_ONLY → SPARSE_GAP` 15/15, 누출 3/20으로 개선됐다.
+
+V2에서는 중심축 설명을 참조로 낮추고, 단순 나열의 관계 과잉 해석을 금지했으며, 질문 문맥에
+맞는 짧은 답변과 명시적 철회를 구분한다. 질문 생성은 초점 제공과 정답 제공을 분리하고,
+구체적인 진단 질문과 질문 한도 종료 피드백을 지원한다. 원판정과 코드 보정 결과도 함께
+기록한다. 기존 V1과 동일한 비통과 최초 응답 42개로 V2 전체 대화를 실행한 결과 최종 PASS
+39/42, 독립 심사상 최종 판정 적절 41/42, 정답 내용 제공 0회, 과도 보류 0회, 중복 질문
+2회를 기록했다. 사람 검토에서는 독립 심사가 조기 PASS로 지적한 1건도 핵심 이해가 충분해
+V2의 PASS가 더 타당하다고 판단했다. 다만 처음부터 충분한 짧은 응답은 이번 세트에 없다.
+
+- 현행 운영 정책: `docs/PARAGRAPH-SUMMARY-DIALOGUE-OPERATIONAL-POLICY-V2-2026-09-09.md`
+- 이전 V1 정책: `docs/PARAGRAPH-SUMMARY-DIALOGUE-OPERATIONAL-POLICY-2026-09-08.md`
+- 비교 보고서: `docs/experiments/dialogue-three-turn-concise-vs-hybrid-42-2026-09-08/REPORT.md`
+- 선택적 라우터 회귀: `docs/experiments/dialogue-selective-router-regression-42-2026-09-09/FINAL-REPORT.md`
+- V2 동일 최초 응답 회귀: `docs/experiments/dialogue-selective-router-v2-regression-42-2026-09-09/FINAL-REPORT.md`
+
+### 다음 한 단계
+
+15개 문단마다 충분하지만 짧은 최초 응답 1개를 추가해 즉시 PASS 15/15와 불필요한 질문
+0회를 확인한다.
 
 ---
 
