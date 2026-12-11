@@ -1,0 +1,79 @@
+{
+  "model": "gpt-6.1-sol",
+  "instructions": "너는 수능 국어 독서 지문의 명제마다 그 내용이 누구의 입장인지 표시한다. 명제 문장은 이미 정해져 있으며 바꾸지 않는다.\n\n입장 종류(`kind`, 하나만 고른다):\n- `AUTHOR` 필자 서술: 글쓴이가 사실·배경·개념·학설의 존재를 서술한 내용. 어떤 인물이 \"~라고 주장했다\", \"~라고 보았다\"는 사실 자체를 전하는 문장은 그 주장 내용이 아니라 전달이므로, 명제가 주장 **내용**을 담으면 그 인물의 입장으로, 주장했다는 **사실이나 논의의 흐름**만 담으면 필자 서술로 본다.\n- `FIGURE` 인물·학파 주장: 지문 속 인물이나 학파가 주장하거나 그렇게 본 내용. 원문에서 \"~에 따르면\", \"~는 ~라고 하였다\", \"~는 ~라고 보았다\" 등으로 그 인물에게 귀속된 내용이다.\n- `COMMON` 상식·통념: 일반인의 상식, 일상 언어 사용, 통념으로 제시된 내용.\n\n입장 주인(`holder`):\n- `FIGURE`이면 원문에 나온 인물·학파 이름을 원문 표기 그대로 적는다(예: 공손룡, 후기 묵가).\n- `AUTHOR`, `COMMON`이면 `null`.\n\n판단 원칙:\n- 명제 문장만 보지 말고 `sourceQuote`와 그 문단 원문에서 그 내용이 누구에게 귀속되는지 확인한다. 앞 문장에서 시작된 귀속(\"그는 ~라고 하였다. 이때 ~\")이 이어지는지도 본다.\n- 원문에 없는 귀속을 지어내지 않는다. 귀속이 분명하지 않으면 `AUTHOR`로 하고 `note`에 이유를 적는다.\n- 한 인물의 주장을 다른 인물이 반박하는 내용이면, 반박하는 쪽이 주인이다.\n\n출력: 입력의 모든 명제에 대해 정확히 하나씩, `{ \"id\", \"kind\", \"holder\", \"evidence\", \"note\" }`.\n- `evidence`: 귀속 판단의 근거가 된 원문 구절을 글자 그대로(연속 구간).\n- `note`: 판단이 애매했으면 한 문장, 아니면 빈 문자열.",
+  "reasoning": {
+    "effort": "medium"
+  },
+  "max_output_tokens": 16000,
+  "input": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "{\n  \"passageId\": \"modern-civilization-science-ga\",\n  \"paragraphs\": [\n    {\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"index\": 1,\n      \"text\": \"서양의 과학과 기술, 천주교의 수용을 반대했던 이항로를 비롯한 척사파의 주장은 개항 이후에도 지속되었지만, 개화는 거스를 수 없는 대세로 자리 잡았다. 개물성무(開物成務)와 화민성속(化民成俗)의 앞 글자를 딴 개화는 개항 이전에는 통치자의 통치 행위로서 변화하는 세상에 대한 지식 확장과 피통치자에 대한 교화를 의미했다.\"\n    },\n    {\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"index\": 2,\n      \"text\": \"개항 이후 서양 문명에 대한 긍정적 인식이 확산되면서 서양 문명의 수용을 뜻하는 개화 개념이 자리 잡았다. 임오군란 이후, 고종은 자강 정책을 추진하면서 반(反)서양 정서의 교정을 위해 『한성순보』를 발간했다. 이 신문의 개화 개념은 서양 기술과 제도의 도입을 통한 인지의 발달과 풍속의 진보를 뜻했다. 이 개념에는 인민이 국가의 독립 주권의 소중함을 깨닫는 의식의 변화가 내포되었고, 통치자의 입장에서 수용 가능한 문명의 장점을 받아들여 국가의 진보를 달성한다는 의미도 담겼다.\"\n    },\n    {\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"index\": 3,\n      \"text\": \"개화당의 한 인사가 제시한 개화 개념은 성문화된 규정에 따른 대민 정치에서의 법적 처리 절차 실현 등 서양 근대 국가의 통치 방식으로의 변화를 내포하는 것이었다. 그는 개화 실행 주체를 여전히 왕으로 생각했고, 개화 실행 주체로서 왕의 역할이 사라진 것은 갑신정변에서였다. 풍속의 진보와 통치 방식 변화라는 의미를 내포한 갑신정변의 개화 개념은 통치권에 대한 도전으로뿐 아니라 개인의 사욕을 위한 것으로 표상되었다. 이후 개화 개념은 국가 구성원을 조직하고 동원하기 위해 부정적 이미지에서 벗어나야 했고, 유길준은 『서유견문』을 저술하며 개화 개념에 덧씌워진 부정적 이미지를 떼어 내고자 했다. 이후 간행된 『대한매일신보』등의 개화 개념은 국가 구성원 전체를 실행 주체로 하여 근대 국가 주권을 향해 그들을 조직하고 동원하는 것을 의미했다.\"\n    },\n    {\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"index\": 4,\n      \"text\": \"을사늑약 이후, 개화 논의는 문명에 대한 본격적인 논의로 이어졌다. 대한 자강회의 주요 인사들은 서양 근대 문명을 수용하여 근대 국가를 건설하고자, 앞서 문명화를 이룬 일본의 지도를 받아야 한다고 보았다. 이들은 서양 근대 문명의 주체를 주체 인식의 준거로 삼았기 때문에 민족 주체성을 간과했다. 이러한 상황에서 박은식은 근대 국가 건설과 새로운 주체의 형성에 주목하여 문명에 대한 견해를 제시했다. 그의 기본 전략은 문명의 물질적 측면인 과학은 서양으로부터 수용하되, 문명의 정신적 측면인 철학은 유학을 혁신하여 재구성하는 것이었다. 그는 생존과 편리 증진을 위해 과학 연구가 시급하지만, 가치관 정립과 인격 수양을 위해 철학 또한 필수적이라고 보았다. 자국 철학 전통의 정립이라는 당시 동아시아의 사상적 흐름 속에서 그가 제시한 근대 주체는 과학적·철학적 인식의 주체이자 실천적 도덕 수양의 주체로서의 성격을 띠는 것이었다.\"\n    }\n  ],\n  \"propositions\": [\n    {\n      \"id\": \"P1-1\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"이항로를 비롯한 척사파는 서양의 과학과 기술 및 천주교의 수용을 반대했다.\",\n      \"sourceQuote\": \"서양의 과학과 기술, 천주교의 수용을 반대했던 이항로를 비롯한 척사파\"\n    },\n    {\n      \"id\": \"P1-2\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"척사파의 서양 문물 수용 반대 주장은 개항 이후에도 지속되었다.\",\n      \"sourceQuote\": \"척사파의 주장은 개항 이후에도 지속되었지만\"\n    },\n    {\n      \"id\": \"P1-3\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"개화는 거스를 수 없는 대세로 자리 잡았다.\",\n      \"sourceQuote\": \"개화는 거스를 수 없는 대세로 자리 잡았다.\"\n    },\n    {\n      \"id\": \"P1-4\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"개화라는 말은 개물성무와 화민성속의 앞 글자를 딴 것이다.\",\n      \"sourceQuote\": \"개물성무(開物成務)와 화민성속(化民成俗)의 앞 글자를 딴 개화\"\n    },\n    {\n      \"id\": \"P1-5\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"개항 이전의 개화는 통치자의 통치 행위로서 변화하는 세상에 대한 지식 확장을 의미했다.\",\n      \"sourceQuote\": \"개화는 개항 이전에는 통치자의 통치 행위로서 변화하는 세상에 대한 지식 확장과 피통치자에 대한 교화를 의미했다.\"\n    },\n    {\n      \"id\": \"P1-6\",\n      \"paragraphId\": \"modern-civilization-science-ga-p1\",\n      \"text\": \"개항 이전의 개화는 통치자의 통치 행위로서 피통치자에 대한 교화를 의미했다.\",\n      \"sourceQuote\": \"개화는 개항 이전에는 통치자의 통치 행위로서 변화하는 세상에 대한 지식 확장과 피통치자에 대한 교화를 의미했다.\"\n    },\n    {\n      \"id\": \"P2-1\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"개항 이후 서양 문명에 대한 긍정적 인식이 확산되었다.\",\n      \"sourceQuote\": \"개항 이후 서양 문명에 대한 긍정적 인식이 확산되면서\"\n    },\n    {\n      \"id\": \"P2-2\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"개항 이후 서양 문명의 수용을 뜻하는 개화 개념이 자리 잡았다.\",\n      \"sourceQuote\": \"개항 이후 서양 문명에 대한 긍정적 인식이 확산되면서 서양 문명의 수용을 뜻하는 개화 개념이 자리 잡았다.\"\n    },\n    {\n      \"id\": \"P2-3\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"고종은 임오군란 이후 자강 정책을 추진했다.\",\n      \"sourceQuote\": \"임오군란 이후, 고종은 자강 정책을 추진하면서\"\n    },\n    {\n      \"id\": \"P2-4\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"고종은 반서양 정서를 교정하기 위해 『한성순보』를 발간했다.\",\n      \"sourceQuote\": \"고종은 자강 정책을 추진하면서 반(反)서양 정서의 교정을 위해 『한성순보』를 발간했다.\"\n    },\n    {\n      \"id\": \"P2-5\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"『한성순보』의 개화 개념은 서양 기술과 제도의 도입을 통한 인지의 발달을 뜻했다.\",\n      \"sourceQuote\": \"이 신문의 개화 개념은 서양 기술과 제도의 도입을 통한 인지의 발달과 풍속의 진보를 뜻했다.\"\n    },\n    {\n      \"id\": \"P2-6\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"『한성순보』의 개화 개념은 서양 기술과 제도의 도입을 통한 풍속의 진보를 뜻했다.\",\n      \"sourceQuote\": \"이 신문의 개화 개념은 서양 기술과 제도의 도입을 통한 인지의 발달과 풍속의 진보를 뜻했다.\"\n    },\n    {\n      \"id\": \"P2-7\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"『한성순보』의 개화 개념에는 인민이 국가의 독립 주권의 소중함을 깨닫는 의식의 변화가 내포되었다.\",\n      \"sourceQuote\": \"이 개념에는 인민이 국가의 독립 주권의 소중함을 깨닫는 의식의 변화가 내포되었고\"\n    },\n    {\n      \"id\": \"P2-8\",\n      \"paragraphId\": \"modern-civilization-science-ga-p2\",\n      \"text\": \"『한성순보』의 개화 개념에는 통치자의 입장에서 수용 가능한 문명의 장점을 받아들여 국가의 진보를 달성한다는 의미가 담겼다.\",\n      \"sourceQuote\": \"통치자의 입장에서 수용 가능한 문명의 장점을 받아들여 국가의 진보를 달성한다는 의미도 담겼다.\"\n    },\n    {\n      \"id\": \"P3-1\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"개화당의 한 인사가 제시한 개화 개념은 성문화된 규정에 따른 대민 정치의 법적 처리 절차 실현 등 서양 근대 국가의 통치 방식으로의 변화를 내포했다.\",\n      \"sourceQuote\": \"개화당의 한 인사가 제시한 개화 개념은 성문화된 규정에 따른 대민 정치에서의 법적 처리 절차 실현 등 서양 근대 국가의 통치 방식으로의 변화를 내포하는 것이었다.\"\n    },\n    {\n      \"id\": \"P3-2\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"개화당의 한 인사는 개화 실행 주체를 여전히 왕으로 생각했다.\",\n      \"sourceQuote\": \"그는 개화 실행 주체를 여전히 왕으로 생각했고\"\n    },\n    {\n      \"id\": \"P3-3\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"개화 실행 주체로서 왕의 역할은 갑신정변에서 사라졌다.\",\n      \"sourceQuote\": \"개화 실행 주체로서 왕의 역할이 사라진 것은 갑신정변에서였다.\"\n    },\n    {\n      \"id\": \"P3-4\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"갑신정변의 개화 개념은 풍속의 진보라는 의미를 내포했다.\",\n      \"sourceQuote\": \"풍속의 진보와 통치 방식 변화라는 의미를 내포한 갑신정변의 개화 개념\"\n    },\n    {\n      \"id\": \"P3-5\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"갑신정변의 개화 개념은 통치 방식의 변화라는 의미를 내포했다.\",\n      \"sourceQuote\": \"풍속의 진보와 통치 방식 변화라는 의미를 내포한 갑신정변의 개화 개념\"\n    },\n    {\n      \"id\": \"P3-6\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"갑신정변의 개화 개념은 통치권에 대한 도전으로 표상되었다.\",\n      \"sourceQuote\": \"갑신정변의 개화 개념은 통치권에 대한 도전으로뿐 아니라 개인의 사욕을 위한 것으로 표상되었다.\"\n    },\n    {\n      \"id\": \"P3-7\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"갑신정변의 개화 개념은 개인의 사욕을 위한 것으로 표상되었다.\",\n      \"sourceQuote\": \"갑신정변의 개화 개념은 통치권에 대한 도전으로뿐 아니라 개인의 사욕을 위한 것으로 표상되었다.\"\n    },\n    {\n      \"id\": \"P3-8\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"갑신정변 이후 개화 개념은 국가 구성원을 조직하고 동원하기 위해 부정적 이미지에서 벗어나야 했다.\",\n      \"sourceQuote\": \"이후 개화 개념은 국가 구성원을 조직하고 동원하기 위해 부정적 이미지에서 벗어나야 했고\"\n    },\n    {\n      \"id\": \"P3-9\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"유길준은 개화 개념에 덧씌워진 부정적 이미지를 떼어 내고자 『서유견문』을 저술했다.\",\n      \"sourceQuote\": \"유길준은 『서유견문』을 저술하며 개화 개념에 덧씌워진 부정적 이미지를 떼어 내고자 했다.\"\n    },\n    {\n      \"id\": \"P3-10\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"이후 간행된 『대한매일신보』 등의 개화 개념은 국가 구성원 전체를 실행 주체로 삼았다.\",\n      \"sourceQuote\": \"이후 간행된 『대한매일신보』등의 개화 개념은 국가 구성원 전체를 실행 주체로 하여\"\n    },\n    {\n      \"id\": \"P3-11\",\n      \"paragraphId\": \"modern-civilization-science-ga-p3\",\n      \"text\": \"『대한매일신보』 등의 개화 개념은 국가 구성원 전체를 근대 국가 주권을 향해 조직하고 동원하는 것을 의미했다.\",\n      \"sourceQuote\": \"이후 간행된 『대한매일신보』등의 개화 개념은 국가 구성원 전체를 실행 주체로 하여 근대 국가 주권을 향해 그들을 조직하고 동원하는 것을 의미했다.\"\n    },\n    {\n      \"id\": \"P4-1\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"을사늑약 이후 개화 논의는 문명에 대한 본격적인 논의로 이어졌다.\",\n      \"sourceQuote\": \"을사늑약 이후, 개화 논의는 문명에 대한 본격적인 논의로 이어졌다.\"\n    },\n    {\n      \"id\": \"P4-2\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"대한 자강회의 주요 인사들은 서양 근대 문명을 수용하여 근대 국가를 건설하고자 했다.\",\n      \"sourceQuote\": \"대한 자강회의 주요 인사들은 서양 근대 문명을 수용하여 근대 국가를 건설하고자\"\n    },\n    {\n      \"id\": \"P4-3\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"일본은 앞서 문명화를 이루었다.\",\n      \"sourceQuote\": \"앞서 문명화를 이룬 일본\"\n    },\n    {\n      \"id\": \"P4-4\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"대한 자강회의 주요 인사들은 근대 국가 건설을 위해 일본의 지도를 받아야 한다고 보았다.\",\n      \"sourceQuote\": \"대한 자강회의 주요 인사들은 서양 근대 문명을 수용하여 근대 국가를 건설하고자, 앞서 문명화를 이룬 일본의 지도를 받아야 한다고 보았다.\"\n    },\n    {\n      \"id\": \"P4-5\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"대한 자강회의 주요 인사들은 서양 근대 문명의 주체를 주체 인식의 준거로 삼았다.\",\n      \"sourceQuote\": \"이들은 서양 근대 문명의 주체를 주체 인식의 준거로 삼았기 때문에\"\n    },\n    {\n      \"id\": \"P4-6\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"대한 자강회의 주요 인사들은 민족 주체성을 간과했다.\",\n      \"sourceQuote\": \"이들은 서양 근대 문명의 주체를 주체 인식의 준거로 삼았기 때문에 민족 주체성을 간과했다.\"\n    },\n    {\n      \"id\": \"P4-7\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식은 근대 국가 건설과 새로운 주체의 형성에 주목하여 문명에 대한 견해를 제시했다.\",\n      \"sourceQuote\": \"이러한 상황에서 박은식은 근대 국가 건설과 새로운 주체의 형성에 주목하여 문명에 대한 견해를 제시했다.\"\n    },\n    {\n      \"id\": \"P4-8\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식의 문명 구상에서 과학은 문명의 물질적 측면이다.\",\n      \"sourceQuote\": \"문명의 물질적 측면인 과학\"\n    },\n    {\n      \"id\": \"P4-9\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식의 기본 전략은 과학을 서양으로부터 수용하는 것이었다.\",\n      \"sourceQuote\": \"그의 기본 전략은 문명의 물질적 측면인 과학은 서양으로부터 수용하되\"\n    },\n    {\n      \"id\": \"P4-10\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식의 문명 구상에서 철학은 문명의 정신적 측면이다.\",\n      \"sourceQuote\": \"문명의 정신적 측면인 철학\"\n    },\n    {\n      \"id\": \"P4-11\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식의 기본 전략은 유학을 혁신하여 철학을 재구성하는 것이었다.\",\n      \"sourceQuote\": \"문명의 정신적 측면인 철학은 유학을 혁신하여 재구성하는 것이었다.\"\n    },\n    {\n      \"id\": \"P4-12\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식은 생존과 편리 증진을 위해 과학 연구가 시급하다고 보았다.\",\n      \"sourceQuote\": \"그는 생존과 편리 증진을 위해 과학 연구가 시급하지만\"\n    },\n    {\n      \"id\": \"P4-13\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식은 가치관 정립과 인격 수양을 위해 철학 또한 필수적이라고 보았다.\",\n      \"sourceQuote\": \"가치관 정립과 인격 수양을 위해 철학 또한 필수적이라고 보았다.\"\n    },\n    {\n      \"id\": \"P4-14\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"당시 동아시아에는 자국 철학 전통을 정립하려는 사상적 흐름이 있었다.\",\n      \"sourceQuote\": \"자국 철학 전통의 정립이라는 당시 동아시아의 사상적 흐름 속에서\"\n    },\n    {\n      \"id\": \"P4-15\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식이 제시한 근대 주체는 과학적·철학적 인식의 주체라는 성격을 띠었다.\",\n      \"sourceQuote\": \"그가 제시한 근대 주체는 과학적·철학적 인식의 주체이자 실천적 도덕 수양의 주체로서의 성격을 띠는 것이었다.\"\n    },\n    {\n      \"id\": \"P4-16\",\n      \"paragraphId\": \"modern-civilization-science-ga-p4\",\n      \"text\": \"박은식이 제시한 근대 주체는 실천적 도덕 수양의 주체라는 성격을 띠었다.\",\n      \"sourceQuote\": \"그가 제시한 근대 주체는 과학적·철학적 인식의 주체이자 실천적 도덕 수양의 주체로서의 성격을 띠는 것이었다.\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "analysis_stance_v1",
+      "strict": true,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "stances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "AUTHOR",
+                    "FIGURE",
+                    "COMMON"
+                  ]
+                },
+                "holder": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "holder",
+                "evidence",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stances"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

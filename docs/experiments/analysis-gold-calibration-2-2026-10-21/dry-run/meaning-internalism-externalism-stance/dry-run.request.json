@@ -1,0 +1,79 @@
+{
+  "model": "gpt-6.1-sol",
+  "instructions": "너는 수능 국어 독서 지문의 명제마다 그 내용이 누구의 입장인지 표시한다. 명제 문장은 이미 정해져 있으며 바꾸지 않는다.\n\n입장 종류(`kind`, 하나만 고른다):\n- `AUTHOR` 필자 서술: 글쓴이가 사실·배경·개념·학설의 존재를 서술한 내용. 어떤 인물이 \"~라고 주장했다\", \"~라고 보았다\"는 사실 자체를 전하는 문장은 그 주장 내용이 아니라 전달이므로, 명제가 주장 **내용**을 담으면 그 인물의 입장으로, 주장했다는 **사실이나 논의의 흐름**만 담으면 필자 서술로 본다.\n- `FIGURE` 인물·학파 주장: 지문 속 인물이나 학파가 주장하거나 그렇게 본 내용. 원문에서 \"~에 따르면\", \"~는 ~라고 하였다\", \"~는 ~라고 보았다\" 등으로 그 인물에게 귀속된 내용이다.\n- `COMMON` 상식·통념: 일반인의 상식, 일상 언어 사용, 통념으로 제시된 내용.\n\n입장 주인(`holder`):\n- `FIGURE`이면 원문에 나온 인물·학파 이름을 원문 표기 그대로 적는다(예: 공손룡, 후기 묵가).\n- `AUTHOR`, `COMMON`이면 `null`.\n\n판단 원칙:\n- 명제 문장만 보지 말고 `sourceQuote`와 그 문단 원문에서 그 내용이 누구에게 귀속되는지 확인한다. 앞 문장에서 시작된 귀속(\"그는 ~라고 하였다. 이때 ~\")이 이어지는지도 본다.\n- 원문에 없는 귀속을 지어내지 않는다. 귀속이 분명하지 않으면 `AUTHOR`로 하고 `note`에 이유를 적는다.\n- 한 인물의 주장을 다른 인물이 반박하는 내용이면, 반박하는 쪽이 주인이다.\n- 인물의 목적·의도(\"~하기 위해\", \"~하고자\", \"~하려\")를 담은 명제는, 행위 서술과 함께 있어도 그 인물의 입장(`FIGURE`)이다.\n- 인물이 부각·강조한 **내용**(그 인물의 세계 인식)을 담은 명제는 그 인물의 입장이다. 내용 없이 행위만 전하면(\"비판했다\", \"견해를 제시했다\", \"주목했다\") 필자 서술이다.\n- 인물이 \"~라고 보았다\"고 한 문장 안의 관형절 전제(이미 일어난 사실 등)는, 원문이 그 전제를 인물의 판단으로 따로 표시하지 않으면 필자 서술이다.\n\n출력: 입력의 모든 명제에 대해 정확히 하나씩, `{ \"id\", \"kind\", \"holder\", \"evidence\", \"note\" }`.\n- `evidence`: 귀속 판단의 근거가 된 원문 구절을 글자 그대로(연속 구간).\n- `note`: 판단이 애매했으면 한 문장, 아니면 빈 문자열.",
+  "reasoning": {
+    "effort": "medium"
+  },
+  "max_output_tokens": 16000,
+  "input": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "input_text",
+          "text": "{\n  \"passageId\": \"meaning-internalism-externalism\",\n  \"paragraphs\": [\n    {\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"index\": 1,\n      \"text\": \"전통적으로 철학자들은 인간이 대상에 대해 가진 생각과 느낌을 바탕으로 형성된 인식이 언어의 의미를 구성한다고 보았다. 이렇게 언어의 의미가 인간의 의식에 내재된 생각과 느낌에 기반한다고 보는 관점을 의미 내재주의라고 한다. 이 관점에 따르면 우리는 대상에 대해 각자 가지고 있는 인식의 일부를 언어의 의미로 제시한다. 예를 들어 우리는 ‘레몬’에 대해 ‘노란색의 둥근 열매’, ‘신맛이 나는 과일’과 같이 설명하는데, 레몬이라는 단어가 지시하는 대상을 ‘지시체’, 지시체에 대한 인식을 기술한 설명을 ‘기술구’라고 한다. 의미 내재주의에 따르면 언어의 의미는 기술구에 의해 결정되고, 의미를 안다는 것은 곧 기술구를 아는 것이 된다.\"\n    },\n    {\n      \"paragraphId\": \"meaning-internalism-externalism-p2\",\n      \"index\": 2,\n      \"text\": \"그러나 분석 철학자 퍼트넘은 기술구가 결정하는 의미가 객관적이지 않다고 비판하며, 의미는 우리를 둘러싼 객관적인 외부 세계에 의해 결정된다는 관점에서 의미 외재주의를 주장하였다. 그는 인간의 생각이나 느낌이 아니라 외부 세계를 구성하는 대상으로서의 지시체, 그 자체가 의미를 결정한다는 것을 논증하고자 ‘쌍둥이 지구 사고 실험’을 제시하였다.\"\n    },\n    {\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"index\": 3,\n      \"text\": \"지구와 모든 것이 똑같다고 인식되는 쌍둥이 지구가 존재한다고 가정해 보자. 화학이 고도로 발전하기 전에 두 지구에는 모두 ‘물’이라고 부르는 무색무취의 액체가 있어 사람들은 물을 마시고, 수영이나 목욕 등 동일한 용도로 물을 사용한다. 그러므로 두 지구의 사람들이 물에 대해 가진 생각과 느낌은 동일하다. 그런데 화학식이 H2O인 지구의 물과 달리, 쌍둥이 지구에서 물이라 불리는 대상은 화학식이 XYZ인 물질이라고 밝혀졌다면, 물에 대해 사람들이 제시하는 기술구는 동일할 수 있지만 두 지구의 ‘물’의 의미는 같지 않다. 퍼트넘은 사고 실험을 통해 어떤 대상에 대한 사람들의 생각과 느낌이 동일해도 대상 자체가 다를 수 있음을 보여 주어, 의미는 인간의 인식이 아닌 외부 세계를 구성하는 대상에 의해 결정된다는 것을 증명하려 하였다.\"\n    },\n    {\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"index\": 4,\n      \"text\": \"퍼트넘은 한 단어의 의미는 관습적 사고가 아닌 단어가 지시하는 외부 세계의 대상이 가진 ‘실제적 본성’에 의해 결정된다고 생각했다. 실제적 본성은 대상 속에 숨겨진 본질적 구조로 과학적 발견을 통해 알려진다. 예를 들어 어떤 금속이 노랗고 반짝거리는 속성을 지닌다고 해도 실제적 본성이 금으로 밝혀져야 금이라고 부를 수 있다. 그는 물, 금, 알루미늄과 같이 자연에서 발견되는 대상을 나타내는 단어인 ‘자연종 명사’를 근거로, 의미는 외부 세계의 대상이 가지는 실제적 본성에 의해 결정된다는 자신의 생각을 뒷받침하였다. 또한 금에 대해 잘 알지 못하는 일반인은 금의 실제적 본성을 잘 아는 감별사나 금의 원소를 밝힐 수 있는 과학자 등과 같은 전문가의 안내에 의존한다. 즉 금을 구별하는 일은 소수의 전문가들이 담당하고 일반인들은 전문가의 지식에 따라 금이라는 단어를 사용하게 되는 것이다. 퍼트넘은 언어 사용을 위해 언어 공동체에서 일상적으로 이루어지는 언어적 협업을 ‘언어적 노동 분업’이라고 불렀다.\"\n    },\n    {\n      \"paragraphId\": \"meaning-internalism-externalism-p5\",\n      \"index\": 5,\n      \"text\": \"이러한 퍼트넘의 주장에 대해 다양한 비판적 시각이 존재한다. 하지만 언어의 의미에 대한 기존의 관점과 달리 그의 주장은 대상을 기반으로 한 객관적 의미를 찾으려 했다는 점에서 언어를 바라보는 새로운 관점을 제시했다는 평가를 받는다.\"\n    }\n  ],\n  \"propositions\": [\n    {\n      \"id\": \"P1-1\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"전통적으로 철학자들은 인간이 대상에 대해 가진 생각과 느낌을 바탕으로 형성된 인식이 언어의 의미를 구성한다고 보았다.\",\n      \"sourceQuote\": \"전통적으로 철학자들은 인간이 대상에 대해 가진 생각과 느낌을 바탕으로 형성된 인식이 언어의 의미를 구성한다고 보았다.\"\n    },\n    {\n      \"id\": \"P1-2\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"의미 내재주의는 언어의 의미가 인간의 의식에 내재된 생각과 느낌에 기반한다고 보는 관점이다.\",\n      \"sourceQuote\": \"이렇게 언어의 의미가 인간의 의식에 내재된 생각과 느낌에 기반한다고 보는 관점을 의미 내재주의라고 한다.\"\n    },\n    {\n      \"id\": \"P1-3\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"의미 내재주의에 따르면 사람들은 대상에 대해 각자 가진 인식의 일부를 언어의 의미로 제시한다.\",\n      \"sourceQuote\": \"이 관점에 따르면 우리는 대상에 대해 각자 가지고 있는 인식의 일부를 언어의 의미로 제시한다.\"\n    },\n    {\n      \"id\": \"P1-4\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"사람들은 레몬을 ‘노란색의 둥근 열매’, ‘신맛이 나는 과일’과 같이 설명한다.\",\n      \"sourceQuote\": \"예를 들어 우리는 ‘레몬’에 대해 ‘노란색의 둥근 열매’, ‘신맛이 나는 과일’과 같이 설명하는데\"\n    },\n    {\n      \"id\": \"P1-5\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"레몬이라는 단어가 지시하는 대상을 ‘지시체’라고 한다.\",\n      \"sourceQuote\": \"레몬이라는 단어가 지시하는 대상을 ‘지시체’\"\n    },\n    {\n      \"id\": \"P1-6\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"지시체에 대한 인식을 기술한 설명을 ‘기술구’라고 한다.\",\n      \"sourceQuote\": \"지시체에 대한 인식을 기술한 설명을 ‘기술구’라고 한다.\"\n    },\n    {\n      \"id\": \"P1-7\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"의미 내재주의에 따르면 언어의 의미는 기술구에 의해 결정된다.\",\n      \"sourceQuote\": \"의미 내재주의에 따르면 언어의 의미는 기술구에 의해 결정되고\"\n    },\n    {\n      \"id\": \"P1-8\",\n      \"paragraphId\": \"meaning-internalism-externalism-p1\",\n      \"text\": \"의미 내재주의에 따르면 언어의 의미를 안다는 것은 기술구를 아는 것이다.\",\n      \"sourceQuote\": \"의미를 안다는 것은 곧 기술구를 아는 것이 된다.\"\n    },\n    {\n      \"id\": \"P2-1\",\n      \"paragraphId\": \"meaning-internalism-externalism-p2\",\n      \"text\": \"분석 철학자 퍼트넘은 기술구가 결정하는 의미가 객관적이지 않다고 비판하였다.\",\n      \"sourceQuote\": \"그러나 분석 철학자 퍼트넘은 기술구가 결정하는 의미가 객관적이지 않다고 비판하며\"\n    },\n    {\n      \"id\": \"P2-2\",\n      \"paragraphId\": \"meaning-internalism-externalism-p2\",\n      \"text\": \"퍼트넘은 의미가 인간을 둘러싼 객관적인 외부 세계에 의해 결정된다는 의미 외재주의를 주장하였다.\",\n      \"sourceQuote\": \"의미는 우리를 둘러싼 객관적인 외부 세계에 의해 결정된다는 관점에서 의미 외재주의를 주장하였다.\"\n    },\n    {\n      \"id\": \"P2-3\",\n      \"paragraphId\": \"meaning-internalism-externalism-p2\",\n      \"text\": \"퍼트넘은 인간의 생각이나 느낌이 아니라 외부 세계의 지시체 자체가 의미를 결정함을 논증하고자 쌍둥이 지구 사고 실험을 제시하였다.\",\n      \"sourceQuote\": \"그는 인간의 생각이나 느낌이 아니라 외부 세계를 구성하는 대상으로서의 지시체, 그 자체가 의미를 결정한다는 것을 논증하고자 ‘쌍둥이 지구 사고 실험’을 제시하였다.\"\n    },\n    {\n      \"id\": \"P3-1\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"쌍둥이 지구 사고 실험은 지구와 모든 것이 똑같다고 인식되는 쌍둥이 지구가 존재한다고 가정한다.\",\n      \"sourceQuote\": \"지구와 모든 것이 똑같다고 인식되는 쌍둥이 지구가 존재한다고 가정해 보자.\"\n    },\n    {\n      \"id\": \"P3-2\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"사고 실험에서 화학이 고도로 발전하기 전 두 지구에는 모두 ‘물’이라고 부르는 무색무취의 액체가 있다.\",\n      \"sourceQuote\": \"화학이 고도로 발전하기 전에 두 지구에는 모두 ‘물’이라고 부르는 무색무취의 액체가 있어\"\n    },\n    {\n      \"id\": \"P3-3\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"두 지구의 사람들은 물을 마시고 수영이나 목욕 등 동일한 용도로 사용한다.\",\n      \"sourceQuote\": \"사람들은 물을 마시고, 수영이나 목욕 등 동일한 용도로 물을 사용한다.\"\n    },\n    {\n      \"id\": \"P3-4\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"두 지구의 사람들이 물에 대해 가진 생각과 느낌은 동일하다.\",\n      \"sourceQuote\": \"그러므로 두 지구의 사람들이 물에 대해 가진 생각과 느낌은 동일하다.\"\n    },\n    {\n      \"id\": \"P3-5\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"사고 실험에서 지구의 물은 화학식이 H2O인 물질이다.\",\n      \"sourceQuote\": \"화학식이 H2O인 지구의 물\"\n    },\n    {\n      \"id\": \"P3-6\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"사고 실험은 쌍둥이 지구에서 물이라 불리는 대상이 화학식 XYZ인 물질로 밝혀진 경우를 상정한다.\",\n      \"sourceQuote\": \"쌍둥이 지구에서 물이라 불리는 대상은 화학식이 XYZ인 물질이라고 밝혀졌다면\"\n    },\n    {\n      \"id\": \"P3-7\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"두 지구에서 물이라 불리는 대상의 화학식이 달라도 사람들이 물에 대해 제시하는 기술구는 동일할 수 있다.\",\n      \"sourceQuote\": \"물에 대해 사람들이 제시하는 기술구는 동일할 수 있지만\"\n    },\n    {\n      \"id\": \"P3-8\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"지구의 물이 H2O이고 쌍둥이 지구의 물이 XYZ라면 두 지구에서 사용하는 ‘물’의 의미는 같지 않다.\",\n      \"sourceQuote\": \"그런데 화학식이 H2O인 지구의 물과 달리, 쌍둥이 지구에서 물이라 불리는 대상은 화학식이 XYZ인 물질이라고 밝혀졌다면, 물에 대해 사람들이 제시하는 기술구는 동일할 수 있지만 두 지구의 ‘물’의 의미는 같지 않다.\"\n    },\n    {\n      \"id\": \"P3-9\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"퍼트넘은 사고 실험을 통해 대상에 대한 사람들의 생각과 느낌이 동일해도 대상 자체는 다를 수 있음을 보여 주었다.\",\n      \"sourceQuote\": \"퍼트넘은 사고 실험을 통해 어떤 대상에 대한 사람들의 생각과 느낌이 동일해도 대상 자체가 다를 수 있음을 보여 주어\"\n    },\n    {\n      \"id\": \"P3-10\",\n      \"paragraphId\": \"meaning-internalism-externalism-p3\",\n      \"text\": \"퍼트넘은 쌍둥이 지구 사고 실험으로 의미가 인간의 인식이 아닌 외부 세계의 대상에 의해 결정됨을 증명하려 하였다.\",\n      \"sourceQuote\": \"의미는 인간의 인식이 아닌 외부 세계를 구성하는 대상에 의해 결정된다는 것을 증명하려 하였다.\"\n    },\n    {\n      \"id\": \"P4-1\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"퍼트넘은 단어의 의미가 관습적 사고가 아니라 단어가 지시하는 외부 세계 대상의 실제적 본성에 의해 결정된다고 생각했다.\",\n      \"sourceQuote\": \"퍼트넘은 한 단어의 의미는 관습적 사고가 아닌 단어가 지시하는 외부 세계의 대상이 가진 ‘실제적 본성’에 의해 결정된다고 생각했다.\"\n    },\n    {\n      \"id\": \"P4-2\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"실제적 본성은 대상 속에 숨겨진 본질적 구조이다.\",\n      \"sourceQuote\": \"실제적 본성은 대상 속에 숨겨진 본질적 구조로\"\n    },\n    {\n      \"id\": \"P4-3\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"실제적 본성은 과학적 발견을 통해 알려진다.\",\n      \"sourceQuote\": \"과학적 발견을 통해 알려진다.\"\n    },\n    {\n      \"id\": \"P4-4\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"어떤 금속이 노랗고 반짝거리더라도 실제적 본성이 금으로 밝혀져야 금이라고 부를 수 있다.\",\n      \"sourceQuote\": \"예를 들어 어떤 금속이 노랗고 반짝거리는 속성을 지닌다고 해도 실제적 본성이 금으로 밝혀져야 금이라고 부를 수 있다.\"\n    },\n    {\n      \"id\": \"P4-5\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"자연종 명사는 물, 금, 알루미늄과 같이 자연에서 발견되는 대상을 나타내는 단어이다.\",\n      \"sourceQuote\": \"물, 금, 알루미늄과 같이 자연에서 발견되는 대상을 나타내는 단어인 ‘자연종 명사’\"\n    },\n    {\n      \"id\": \"P4-6\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"퍼트넘은 자연종 명사를 근거로 의미가 외부 세계 대상의 실제적 본성에 의해 결정된다는 생각을 뒷받침하였다.\",\n      \"sourceQuote\": \"그는 물, 금, 알루미늄과 같이 자연에서 발견되는 대상을 나타내는 단어인 ‘자연종 명사’를 근거로, 의미는 외부 세계의 대상이 가지는 실제적 본성에 의해 결정된다는 자신의 생각을 뒷받침하였다.\"\n    },\n    {\n      \"id\": \"P4-7\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"금에 대해 잘 모르는 일반인은 금의 실제적 본성을 잘 아는 감별사나 금의 원소를 밝힐 수 있는 과학자 같은 전문가의 안내에 의존한다.\",\n      \"sourceQuote\": \"또한 금에 대해 잘 알지 못하는 일반인은 금의 실제적 본성을 잘 아는 감별사나 금의 원소를 밝힐 수 있는 과학자 등과 같은 전문가의 안내에 의존한다.\"\n    },\n    {\n      \"id\": \"P4-8\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"금을 구별하는 일은 소수의 전문가들이 담당한다.\",\n      \"sourceQuote\": \"즉 금을 구별하는 일은 소수의 전문가들이 담당하고\"\n    },\n    {\n      \"id\": \"P4-9\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"일반인들은 전문가의 지식에 따라 금이라는 단어를 사용한다.\",\n      \"sourceQuote\": \"일반인들은 전문가의 지식에 따라 금이라는 단어를 사용하게 되는 것이다.\"\n    },\n    {\n      \"id\": \"P4-10\",\n      \"paragraphId\": \"meaning-internalism-externalism-p4\",\n      \"text\": \"퍼트넘은 언어 사용을 위해 언어 공동체에서 일상적으로 이루어지는 언어적 협업을 ‘언어적 노동 분업’이라고 불렀다.\",\n      \"sourceQuote\": \"퍼트넘은 언어 사용을 위해 언어 공동체에서 일상적으로 이루어지는 언어적 협업을 ‘언어적 노동 분업’이라고 불렀다.\"\n    },\n    {\n      \"id\": \"P5-1\",\n      \"paragraphId\": \"meaning-internalism-externalism-p5\",\n      \"text\": \"퍼트넘의 주장에는 다양한 비판적 시각이 존재한다.\",\n      \"sourceQuote\": \"이러한 퍼트넘의 주장에 대해 다양한 비판적 시각이 존재한다.\"\n    },\n    {\n      \"id\": \"P5-2\",\n      \"paragraphId\": \"meaning-internalism-externalism-p5\",\n      \"text\": \"퍼트넘의 주장은 기존 관점과 달리 대상을 기반으로 객관적 의미를 찾으려 했다는 점에서 언어를 바라보는 새로운 관점을 제시했다는 평가를 받는다.\",\n      \"sourceQuote\": \"하지만 언어의 의미에 대한 기존의 관점과 달리 그의 주장은 대상을 기반으로 한 객관적 의미를 찾으려 했다는 점에서 언어를 바라보는 새로운 관점을 제시했다는 평가를 받는다.\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "text": {
+    "format": {
+      "type": "json_schema",
+      "name": "analysis_stance_v1",
+      "strict": true,
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "stances": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "AUTHOR",
+                    "FIGURE",
+                    "COMMON"
+                  ]
+                },
+                "holder": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "evidence": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "holder",
+                "evidence",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "stances"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
