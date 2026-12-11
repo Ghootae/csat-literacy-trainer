@@ -896,13 +896,27 @@ describe('결과 카드 자료와 자기 점검 (결과 화면 1단계)', () => 
     expect(h2.c.result(h2.id).items.find(i => i.questionId === Q13)!.evidence!.student).not.toBeNull();
   });
 
-  it('문항 검토 문항은 정답 선지 전문·비틂을 내지 않고, 출제자 전략 글이 있는 문항만 strategyAvailable이다', async () => {
-    const strategies = new Map([[Q12, [{ position: 1, paragraphs: ['전략 글'] }]]]);
-    const h = harness({ [Q13]: 'BOUNDARY' }, { strategies });
+  it('문항 검토 문항은 정답 선지 전문·비틂을 내지 않는다', async () => {
+    const h = harness({ [Q13]: 'BOUNDARY' });
     await answerPassage(h, COG, mixed()); await settle(h.c);
     const items = h.c.result(h.id).items;
     expect(items.find(i => i.questionId === Q13)).toMatchObject({ review: true, answerText: null, answerTwist: null, answerPosition: null, stem: expect.any(String), chosenText: expect.any(String) });
-    expect(items.filter(i => i.strategyAvailable).map(i => i.questionId)).toEqual([Q12]);
+  });
+
+  it('strategyAvailable: 전략 글이 있고 그 문항의 검토가 COMPLETED일 때만. 전략 조회는 읽기 전용이다(점수·분류·세션 불변)', async () => {
+    const strategies = new Map([[Q13, [{ position: 1, paragraphs: ['전략 글 1', '전략 글 2'] }, { position: 3, paragraphs: ['전략 글 3'] }]]]);
+    const h = harness({ [Q13]: 'ERROR' }, { strategies });
+    await answerPassage(h, COG, mixed()); await settle(h.c);
+    const flag = (q: string) => h.c.result(h.id).items.find(i => i.questionId === q)!.strategyAvailable;
+    // 검토 전: 전략 글이 있어도 숨기고, 조회도 없음으로 답한다.
+    expect(flag(Q13)).toBe(false); expect(h.c.strategyView(h.id, Q13)).toEqual({ available: false });
+    expect((await finishItem(h, Q13)).phase).toBe('COMPLETED');
+    const before = JSON.stringify([h.c.result(h.id).items.map(i => [i.questionId, i.category, i.correct, i.afterFeedback]), h.c.feedbackView(h.id, Q13)]);
+    expect(flag(Q13)).toBe(true); expect(flag(Q15)).toBe(false);   // 전략 글 없는 문항은 검토를 마쳐도 false
+    expect(h.c.strategyView(h.id, Q13)).toMatchObject({ available: true, choices: [{ position: 1, paragraphs: ['전략 글 1', '전략 글 2'] }, { position: 3, paragraphs: ['전략 글 3'] }] });
+    expect(h.c.strategyView(h.id, Q15)).toEqual({ available: false });   // 전략 글 없음
+    expect(h.c.strategyView(h.id, 'no-such-question')).toEqual({ available: false });
+    expect(JSON.stringify([h.c.result(h.id).items.map(i => [i.questionId, i.category, i.correct, i.afterFeedback]), h.c.feedbackView(h.id, Q13)])).toBe(before);
   });
 
   it('결과 응답: 읽기 습관 대상이 없으면 none이고 symbolGloss는 지문별 사전이다', async () => {

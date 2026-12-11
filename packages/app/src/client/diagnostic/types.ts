@@ -75,7 +75,7 @@ export interface ResultItem {
   /** 적절하지 않은 것 고르기에서 틀렸을 때 학생이 놓친 진짜 틀린 선지(정답 선지)의 비틂. */
   answerTwist: ResultTwist[] | null;
   selfCheck: ResultSelfCheck | null;
-  /** 이 문항의 출제자 전략 글이 있다. 있을 때만 "출제자 설명 보기" 버튼을 그린다. */
+  /** 이 문항의 검토가 끝났고 출제자 전략 글이 있다. 있을 때만 "출제 전략 보기" 버튼을 그린다. */
   strategyAvailable: boolean;
   /** 그 문항의 피드백 세션이 끝났다(`COMPLETED`). 아니면 읽기 전용 화면에 정답·해설이 없어 "정답 해설 보기" 버튼을 숨긴다. */
   answerViewable: boolean;

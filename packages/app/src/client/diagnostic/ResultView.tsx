@@ -126,7 +126,7 @@ export function ResultView({ result, set, participantId, initial = null, openAns
   /** 정답 해설 화면에서 돌아왔을 때 복원할 카드(보던 카드·열림·3층 펼침). */
   initial?: ResultReturn | null;
   /** 있으면 오답 카드에 "정답 해설 보기" 버튼이 생긴다. 나가기 전에 보던 상태를 저장한다. */
-  openAnswer?: (passageId: string, questionId: string) => void }): React.JSX.Element {
+  openAnswer?: (passageId: string, questionId: string, kind?: 'strategy') => void }): React.JSX.Element {
   const restored = restorableReturn(initial, result.items);
   const [open, setOpenState] = useState<string | null>(restored?.open ? restored.questionId : null);
   const [expanded, setExpanded] = useState(restored?.expanded ?? false);
@@ -140,7 +140,8 @@ export function ResultView({ result, set, participantId, initial = null, openAns
     <section className="diag-card" aria-label="내 위치"><div className="diag-card-head"><span className="diag-label">① 내 위치</span><span className="diag-sub">수능 기준 환산 추정</span></div><Position result={result} /></section>
     <section className="diag-card" aria-label="문제 풀이 결과"><span className="diag-label">② 문제 풀이 결과</span>
       <Solve result={result} set={set} participantId={participantId} open={open} onToggle={questionId => setOpen(open === questionId ? null : questionId)} onClose={() => setOpen(null)}
-        nav={{ expanded, onExpandedChange: setExpanded, ...(openAnswer ? { onOpenAnswer: item => { saveResultReturn({ questionId: item.questionId, open: true, expanded }); openAnswer(item.passageId, item.questionId); } } : {}) }} /></section>
+        nav={{ expanded, onExpandedChange: setExpanded, ...(openAnswer ? { onOpenAnswer: item => { saveResultReturn({ questionId: item.questionId, open: true, expanded }); openAnswer(item.passageId, item.questionId); },
+          onOpenStrategy: item => { saveResultReturn({ questionId: item.questionId, open: true, expanded }); openAnswer(item.passageId, item.questionId, 'strategy'); } } : {}) }} /></section>
     <section className="diag-card" aria-label="독해 패턴"><span className="diag-label">③ 독해 패턴</span><Reading result={result} set={set} /></section>
     <section className="diag-card" aria-label="추천"><span className="diag-label">추천</span><p className="diag-line">{SERVICE_NOTE}</p></section>
   </div></main>;

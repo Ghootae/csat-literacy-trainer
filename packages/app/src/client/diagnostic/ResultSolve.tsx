@@ -75,7 +75,7 @@ function SelfCheck({ selected, error, onSelect, choices = SELF_CHECK_CHOICES, pr
 }
 
 /** 3층 카드의 펼침 상태와 정답 해설 화면으로 나가는 동작(결과 화면이 들고 있다). */
-export interface CardNav { expanded: boolean; onExpandedChange: (expanded: boolean) => void; onOpenAnswer?: (item: ResultItem) => void }
+export interface CardNav { expanded: boolean; onExpandedChange: (expanded: boolean) => void; onOpenAnswer?: (item: ResultItem) => void; onOpenStrategy?: (item: ResultItem) => void }
 
 function Card({ item, titles, result, selfCheck, selfCheckError, onSelfCheck, onClose, nav }: { item: ResultItem; titles: Record<string, string>; result: Result; selfCheck: string | null;
   selfCheckError: boolean; onSelfCheck: (choice: string) => void; onClose: () => void; nav?: CardNav | undefined }) {
@@ -89,7 +89,7 @@ function Card({ item, titles, result, selfCheck, selfCheckError, onSelfCheck, on
     <p>이 문항은 우리가 한 번 더 확인하고 있어.</p>{stats}<p className="diag-muted">{MEGASTUDY_NOTE}</p></article>;
   // 3층 카드는 생성·검사를 통과했을 때만. 아니면 아래 11/17 형식 카드가 대체 경로다.
   if (item.card.status === 'ready') return <LayeredCard item={item} card={item.card} passageTitle={titles[item.passageId] ?? ''} onClose={onClose}
-    expanded={nav?.expanded ?? false} onExpandedChange={nav?.onExpandedChange} onOpenAnswer={nav?.onOpenAnswer ? () => nav.onOpenAnswer!(item) : undefined}
+    expanded={nav?.expanded ?? false} onExpandedChange={nav?.onExpandedChange} onOpenAnswer={nav?.onOpenAnswer ? () => nav.onOpenAnswer!(item) : undefined} onOpenStrategy={nav?.onOpenStrategy ? () => nav.onOpenStrategy!(item) : undefined}
     selfCheck={<SelfCheck selected={selfCheck} error={selfCheckError} onSelect={onSelfCheck} choices={item.card.selfCheckOptions ?? SELF_CHECK_CHOICES} prompt={false} />} />;
 
   // 기호 풀이는 한 카드 안에서 처음 나올 때만 붙는다. 화면에 나오는 순서대로 이어서 부른다.
@@ -129,7 +129,7 @@ function Card({ item, titles, result, selfCheck, selfCheckError, onSelfCheck, on
     {summaryLine !== null && <p className="diag-line" data-status={item.summaryLink!.status}>{summaryLine}</p>}
     {omittedWrong && <SelfCheck selected={selfCheck} error={selfCheckError} onSelect={onSelfCheck} />}
     {(item.afterFeedback.corrected || item.afterFeedback.skipped) && <div className="diag-after">{item.afterFeedback.corrected && <span>피드백으로 고쳤어</span>}{item.afterFeedback.skipped && <span>건너뜀</span>}</div>}
-    {item.strategyAvailable && <a className="diag-secondary diag-strategy" href={`/problem/lab?questionId=${encodeURIComponent(item.questionId)}`}>문항으로 돌아가 출제자 설명 보기 →</a>}
+    {item.strategyAvailable && nav?.onOpenStrategy && <button type="button" className="diag-secondary diag-strategy" data-testid="open-strategy" onClick={() => nav.onOpenStrategy!(item)}>출제 전략 보기</button>}
   </article>;
 }
 

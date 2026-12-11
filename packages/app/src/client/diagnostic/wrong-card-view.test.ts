@@ -21,6 +21,8 @@ const wrong = (over: Partial<ResultItem> = {}): ResultItem => ({ questionId: 'q9
   answerTwist: null, selfCheck: null, strategyAvailable: true, answerViewable: true, card: ready, ...over });
 const result = (item: ResultItem): Result => ({ qualityTiers: 3, position: { status: 'pending' }, items: [item], steps: { status: 'ready', counts: {}, denominator: 0 }, twists: { counts: {} },
   recommendation: null, reading: [], readingHabit: { status: 'none' }, symbolGloss: { plastic: { '㉮': '풀이 A', '㉯': '풀이 B' } } });
+const renderBoth = (item: ResultItem) => renderToStaticMarkup(createElement(Solve, { result: result(item), set, participantId: 'p', open: item.questionId, onToggle: () => {}, onClose: () => {},
+  nav: { expanded: false, onExpandedChange: () => {}, onOpenAnswer: () => {}, onOpenStrategy: () => {} } }));
 const render = (item: ResultItem) => renderToStaticMarkup(createElement(Solve, { result: result(item), set, participantId: 'p', open: item.questionId, onToggle: () => {}, onClose: () => {} }));
 
 describe('3층 카드: ready', () => {
@@ -60,13 +62,22 @@ describe('3층 카드: ready', () => {
     expect(html).toMatch(/<details class="diag-l3"[^>]*>/u); expect(html).not.toMatch(/<details[^>]* open/u);
     expect(html).toContain('<summary>자세히 보기</summary>');
     expect(html).toContain('다른 수험생은'); expect(html).toContain('화작 50% · 언매 60%'); expect(html).toContain('출제자가 노린 것'); expect(html).toContain(ready.examinerIntent);
-    expect(html).toContain('문항으로 돌아가 출제자 설명 보기 →');
+    expect(html).not.toContain('문항으로 돌아가 출제자 설명 보기'); expect(html).not.toContain('/problem/lab');
     expect(html).not.toContain('네 요약과 연결');
   });
   it('3층: 요약 연결 문장은 있을 때만', () => {
     expect(render(wrong({ summaryLink: { status: 'ready', kind: 'MISSED', paragraphs: [2], paragraphLabel: '2문단' } }))).toContain('네 요약과 연결');
   });
-  it('strategyAvailable이 아니면 출제자 설명 버튼이 없다', () => { expect(render(wrong({ strategyAvailable: false }))).not.toContain('출제자 설명 보기'); });
+  it('버튼 조합: 검토 함+전략 있음 / 검토 함+전략 없음 / 검토 안 함(전략 있음) / 정답 카드', () => {
+    const both = renderBoth(wrong({ strategyAvailable: true, answerViewable: true }));
+    expect(both).toContain('내 판단과 정답 풀이 확인(재확인)'); expect(both).toContain('data-testid="open-strategy"'); expect(both).toContain('출제 전략 보기');
+    expect(both.indexOf('open-answer')).toBeLessThan(both.indexOf('open-strategy'));   // 정답 해설 버튼 옆
+    const noStrategy = renderBoth(wrong({ strategyAvailable: false, answerViewable: true }));
+    expect(noStrategy).toContain('data-testid="open-answer"'); expect(noStrategy).not.toContain('open-strategy');
+    const skipped = renderBoth(wrong({ strategyAvailable: false, answerViewable: false }));   // 검토 안 함: 버튼 모두 숨김
+    expect(skipped).not.toContain('open-answer'); expect(skipped).not.toContain('open-strategy'); expect(skipped).not.toContain('정답 풀이 확인');
+    expect(renderBoth(wrong({ correct: true, answerText: null, answerPosition: null, strategyAvailable: false, answerViewable: false }))).not.toContain('open-answer');
+  });
   it('응답에 없는 matchesTrap·범주 이름이 화면에 없다', () => {
     const text = html.replace(/<[^>]+>/gu, ' ');
     for (const word of ['matchesTrap', 'kind', 'SCOPE', '범주', '함정 유형']) expect(text).not.toContain(word);
@@ -129,15 +140,15 @@ describe('보조', () => {
 
 describe('정답 해설 보기 버튼(결과 → 읽기 전용 피드백 화면)', () => {
   const renderNav = (item: ResultItem, onOpenAnswer?: () => void) => renderToStaticMarkup(createElement(Solve, { result: result(item), set, participantId: 'p', open: item.questionId, onToggle: () => {}, onClose: () => {},
-    nav: { expanded: false, onExpandedChange: () => {}, ...(onOpenAnswer ? { onOpenAnswer } : {}) } }));
+    nav: { expanded: false, onExpandedChange: () => {}, onOpenStrategy: () => {}, ...(onOpenAnswer ? { onOpenAnswer } : {}) } }));
   it('오답 카드의 정답 선지 칸 아래에 버튼이 있다', () => {
     const html = renderNav(wrong(), () => {});
-    expect(html).toContain('data-testid="open-answer"'); expect(html).toContain('문항 화면에서 정답 해설 보기');
+    expect(html).toContain('data-testid="open-answer"'); expect(html).toContain('내 판단과 정답 풀이 확인(재확인)');
     expect(html.indexOf('open-answer')).toBeGreaterThan(html.indexOf('card-answer'));
   });
   it('answerViewable이 false인 오답 카드엔 정답 해설 버튼이 없다', () => {
-    expect(renderNav(wrong({ answerViewable: false }), () => {})).not.toContain('문항 화면에서 정답 해설 보기');
-    expect(renderNav(wrong({ answerViewable: true }), () => {})).toContain('문항 화면에서 정답 해설 보기');
+    expect(renderNav(wrong({ answerViewable: false }), () => {})).not.toContain('정답 풀이 확인');
+    expect(renderNav(wrong({ answerViewable: true }), () => {})).toContain('내 판단과 정답 풀이 확인(재확인)');
   });
   it('정답 카드(CORRECT_WEAK)엔 정답 해설 버튼이 없다', () => {
     const html = renderNav(wrong({ correct: true, category: 'WEAK_CORRECT', answerPosition: null, answerText: null }), () => {});

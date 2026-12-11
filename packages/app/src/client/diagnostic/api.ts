@@ -1,3 +1,4 @@
+import type { ExaminerStrategyView } from '../../shared/problem-feedback.js';
 import type { SimpleDialogueView, SimpleRespondRequest } from '../../shared/dialogue-simple.js';
 import type { DiagnosticFeedbackRequest, DiagnosticFeedbackView, ItemRequest, ProgressView, QuestionsView, QuestionView, ResultSelfCheck, ResultView, SetInfo, SummaryCardView } from './types.js';
 
@@ -32,5 +33,6 @@ export const revealItem = (id: string, passageId: string, questionId: string) =>
 export const finishPassage = (id: string, passageId: string) => request<{ status: 'DONE' }>(at(id, passagePath(passageId, 'finish')), 'POST');
 export const getFeedback = (id: string, questionId: string) => request<DiagnosticFeedbackView>(at(id, `/item/${encodeURIComponent(questionId)}/feedback`));
 export const postFeedback = (id: string, questionId: string, body: DiagnosticFeedbackRequest) => request<DiagnosticFeedbackView>(at(id, `/item/${encodeURIComponent(questionId)}/feedback`), 'POST', body);
+export const getStrategy = (id: string, questionId: string) => request<ExaminerStrategyView>(at(id, `/item/${encodeURIComponent(questionId)}/strategy`));
 export const getResult = (id: string) => request<ResultView>(at(id, '/result'));
 export const postSelfCheck = (id: string, questionId: string, choice: string) => request<{ selfCheck: ResultSelfCheck }>(at(id, `/item/${encodeURIComponent(questionId)}/self-check`), 'POST', { choice });

@@ -17,9 +17,9 @@ import {
 import type { DialoguePassageContent } from '../content.js';
 import { FeedbackRequestSchema, ProblemFeedbackController, type FeedbackRecord } from '../problem-feedback.js';
 import { SimpleDialogueController, SimpleNavigateSchema, SimpleRespondSchema } from '../dialogue-simple.js';
-import { loadExaminerStrategies, stemPolarity, type ExaminerStrategyMap } from '../examiner-strategy.js';
+import { loadExaminerStrategies, stemPolarity, strategyFor, type ExaminerStrategyMap } from '../examiner-strategy.js';
 import type { SimpleDialogueView } from '../../shared/dialogue-simple.js';
-import type { FeedbackMessage, FeedbackWorkbenchView } from '../../shared/problem-feedback.js';
+import type { ExaminerStrategyView, FeedbackMessage, FeedbackWorkbenchView } from '../../shared/problem-feedback.js';
 import type { ProblemContentView } from '../../shared/contract.js';
 import {
   loadAnalysisMaps, loadChoiceLinkTargets, loadChoiceLinkTwists, loadClassifyTypes, loadDiagnosticBundle, loadDiagnosticPassages, loadDiagnosticSet,
@@ -453,6 +453,15 @@ export class DiagnosticController {
     const view = this.itemView(p, questionId);
     // 이 문항의 첫 판정이 아직이면 대기 보기를 돌려준다(학생이 누를 수 있는 명령 없이 판정이 끝나길 기다린다).
     return this.itemOpen(p, questionId) ? view : { ...view, evaluationStatus: 'PROCESSING', judgmentPending: true };
+  }
+
+  /** 읽기 전용 출제자 전략 조회: 세션을 만들거나 바꾸지 않는다. 검토가 끝나지 않았거나 전략 글이 없으면 `{ available: false }`(정답을 미리 내보내지 않는다). */
+  strategyView(participantId: string, questionId: string): ExaminerStrategyView {
+    const p = this.require(participantId);
+    const session = p.items[questionId]?.session;
+    if (!session) return { available: false };
+    this.strategies ??= loadExaminerStrategies();
+    return strategyFor(this.feedback.get(session.sessionId), this.strategies);
   }
 
   async feedbackSubmit(participantId: string, questionId: string, raw: unknown): Promise<DiagnosticFeedbackView> {
@@ -1109,10 +1118,11 @@ export class DiagnosticController {
     const content = this.bundle(questionId).content;
     const textOf = (choiceId: string) => content.choices.find(c => c.choiceId === choiceId)?.text ?? '';
     this.strategies ??= loadExaminerStrategies();
+    const answerViewable = this.feedback.get(session.sessionId).phase === 'COMPLETED';
     const base = { questionId, passageId: passage.passageId, questionNumber: meta.questionNumber, chosenPosition: chosen.position,
       correct, rationale: first.rationale.mode, category: this.answerCategory(item), elimination: first.confidence === 'ELIMINATION', megastudy, afterFeedback,
       stem: content.stem, chosenText: textOf(chosen.choiceId), stemPolarity: stemPolarity(content.stem), selfCheck: item.selfCheck ?? null,
-      strategyAvailable: this.strategies.has(questionId), answerViewable: this.feedback.get(session.sessionId).phase === 'COMPLETED' };
+      strategyAvailable: this.strategies.has(questionId) && answerViewable, answerViewable };
     if (review) {
       return { ...base, review: true as const, answerPosition: null, answerText: null, answerTwist: null, judgment: { status: 'pending' as Box, contentAssessment: null, boundary: null },
         twist: null, thoughtDiagnosis: null, evidence: null, summaryLink: null, card: { status: 'none' } as WrongCardView };

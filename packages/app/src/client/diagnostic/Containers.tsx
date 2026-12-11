@@ -40,7 +40,7 @@ export function MidContainer({ id, passageId, title, number, total, last, dev, r
 
 export function ResultContainer({ id, set, openAnswer }: { id: string; set: SetInfo;
   /** 있으면 오답 카드에서 그 문항의 정답 해설(읽기 전용 피드백 화면)으로 나간다. 돌아오면 보던 카드가 복원된다. */
-  openAnswer?: (passageId: string, questionId: string) => void }) {
+  openAnswer?: (passageId: string, questionId: string, kind?: 'strategy') => void }) {
   const [initial] = useState(takeResultReturn);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');

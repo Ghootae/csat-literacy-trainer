@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { SimpleDialogueView } from '../../shared/dialogue-simple.js';
-import { answersDone, confirmItem, getFeedback, getQuestions, postFeedback, startPassage, submitItem, summaryFinish, summaryNavigate, summaryRespond } from './api.js';
+import { answersDone, confirmItem, getFeedback, getQuestions, getStrategy, postFeedback, startPassage, submitItem, summaryFinish, summaryNavigate, summaryRespond } from './api.js';
 import { AnswerScreen } from './AnswerScreen.js';
 import { MidContainer, ResultContainer, message } from './Containers.js';
 import { devResetPassage, devSkipPassage, getDevAnswers, getDevMap, getDevSummary, type DevAnswersView, type DevMapView } from './dev-api.js';
@@ -24,7 +24,7 @@ type View =
   | { name: 'answers'; passageId: string; data: DevAnswersView }
   | { name: 'mid'; passageId: string }
   | { name: 'feedback'; passageId: string; questionId: string; readOnly: boolean }
-  | { name: 'read'; questionId: string }
+  | { name: 'read'; questionId: string; strategy?: boolean }
   | { name: 'result' };
 
 /** 낸 답을 선지 표시와 근거 글로 읽기 전용으로 보인다(문항 사이는 번호로 오간다). */
@@ -191,12 +191,12 @@ export function DevDiagnostic({ id, set }: { id: string; set: SetInfo }): React.
           nextLabel="지문 결과로 돌아가기" next={backToResult} back={readOnly ? undefined : backToResult} />;
       }
       case 'read': {
-        const { questionId } = view;
+        const { questionId, strategy } = view;
         const backToResult = () => setView({ name: 'result' });
-        return <FeedbackScreen key={`${questionId}:read`} readOnly load={() => getFeedback(id, questionId)} send={request => postFeedback(id, questionId, request)}
+        return <FeedbackScreen key={`${questionId}:read:${strategy === true}`} readOnly {...(strategy ? { loadStrategy: () => getStrategy(id, questionId) } : {})} load={() => getFeedback(id, questionId)} send={request => postFeedback(id, questionId, request)}
           nextLabel="결과로 돌아가기" next={backToResult} backToResult={backToResult} />;
       }
-      default: return <ResultContainer id={id} set={set} openAnswer={(_passageId, questionId) => setView({ name: 'read', questionId })} />;
+      default: return <ResultContainer id={id} set={set} openAnswer={(_passageId, questionId, kind) => setView({ name: 'read', questionId, ...(kind === 'strategy' ? { strategy: true } : {}) })} />;
     }
   }
   return <div className="diag-dev-shell">

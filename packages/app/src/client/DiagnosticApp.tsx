@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SimpleDialogueView } from '../shared/dialogue-simple.js';
 import {
-  ApiError, answersDone, confirmItem, createParticipant, getFeedback, getProgress, getQuestions, postFeedback, startPassage, submitItem,
+  ApiError, answersDone, confirmItem, createParticipant, getFeedback, getProgress, getQuestions, getStrategy, postFeedback, startPassage, submitItem,
   summaryFinish, summaryNavigate, summaryRespond,
 } from './diagnostic/api.js';
 import { AnswerScreen } from './diagnostic/AnswerScreen.js';
@@ -27,7 +27,7 @@ type Screen =
   | { name: 'answer'; passageId: string; data: QuestionsView }
   | { name: 'mid'; passageId: string }
   | { name: 'feedback'; passageId: string; questionId: string }
-  | { name: 'read'; questionId: string }
+  | { name: 'read'; questionId: string; strategy?: boolean }
   | { name: 'result' } | { name: 'dev' };
 
 export function DiagnosticApp(): React.JSX.Element {
@@ -126,11 +126,11 @@ export function DiagnosticApp(): React.JSX.Element {
       nextLabel="지문 결과로 돌아가기" next={backToResult} back={backToResult} />;
   }
   if (screen.name === 'read') {
-    const { questionId } = screen;
+    const { questionId, strategy } = screen;
     const backToResult = () => setScreen({ name: 'result' });
-    return <FeedbackScreen key={questionId} readOnly load={() => getFeedback(participantId, questionId)} send={request => postFeedback(participantId, questionId, request)}
+    return <FeedbackScreen key={`${questionId}:${strategy === true}`} readOnly {...(strategy ? { loadStrategy: () => getStrategy(participantId, questionId) } : {})} load={() => getFeedback(participantId, questionId)} send={request => postFeedback(participantId, questionId, request)}
       nextLabel="결과로 돌아가기" next={backToResult} backToResult={backToResult} />;
   }
-  return <ResultContainer id={participantId} set={set} openAnswer={(_passageId, questionId) => setScreen({ name: 'read', questionId })} />;
+  return <ResultContainer id={participantId} set={set} openAnswer={(_passageId, questionId, kind) => setScreen({ name: 'read', questionId, ...(kind === 'strategy' ? { strategy: true } : {}) })} />;
 }
 

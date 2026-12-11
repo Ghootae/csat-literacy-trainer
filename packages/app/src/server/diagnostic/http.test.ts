@@ -111,6 +111,9 @@ describe('진단평가 HTTP', () => {
     const skipped = await call(base, 'POST', `${root}/item/${Q13}/feedback`, { transitionId: 'skip', expectedRevision: second.revision, command: { type: 'SKIP' } });
     expect(skipped.status).toBe(200); expect((await skipped.json() as { phase: string }).phase).toBe('AWAITING_END_START');
     expect((await call(base, 'POST', `${root}/item/${Q13}/feedback`, { transitionId: 'stale', expectedRevision: 0, command: { type: 'END_START', accept: false } })).status).toBe(409);
+    // 출제자 전략 조회: 읽기 전용(GET)이고, 검토가 끝나지 않았거나 전략 글이 없으면 available:false
+    expect(await (await call(base, 'GET', `${root}/item/${Q13}/strategy`)).json()).toEqual({ available: false });
+    expect((await call(base, 'POST', `${root}/item/${Q13}/strategy`, {})).status).toBe(404);
     // 공개: 모두 공개하면 등급이 온다. 잘못된 본문은 400
     expect((await call(base, 'POST', `${root}/passage/${COG.passageId}/reveal`, {})).status).toBe(400);
     let revealed: { allRevealed: boolean; position: { grade: { mode: number; probabilities: number[] } } | null } | null = null;

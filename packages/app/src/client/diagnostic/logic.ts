@@ -405,5 +405,7 @@ export function takeResultReturn(): ResultReturn | null {
 /** 복원할 카드가 이번 결과에 있을 때만 쓴다(없으면 복원하지 않는다). */
 export const restorableReturn = (state: ResultReturn | null, items: readonly { questionId: string }[]): ResultReturn | null =>
   state !== null && items.some(item => item.questionId === state.questionId) ? state : null;
+/** 정답 해설 버튼 문구(검토를 끝낸 문항만 버튼이 있으므로 "재확인"이다). */
+export const ANSWER_BUTTON_LABEL = '내 판단과 정답 풀이 확인(재확인)';
 /** 정답 해설 버튼을 보일 카드: 틀린 문항의 "정답 선지" 칸이 있을 때(정답 카드엔 없다). */
 export const hasAnswerButton = (item: Pick<ResultItem, 'correct' | 'answerPosition' | 'answerText' | 'answerViewable'>): boolean => !item.correct && item.answerPosition !== null && item.answerText !== null && item.answerViewable;

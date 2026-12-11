@@ -1,9 +1,10 @@
 /** 문항별 피드백 화면(인계 B (4)). `ProblemLabApp`의 말풍선·명령 버튼 표시를 떼어 쓰고, 건너뛰기 버튼을 더한다(기존 화면은 그대로 둔다). */
 import { useEffect, useRef, useState } from 'react';
-import type { FeedbackMessage, FeedbackRequest } from '../../shared/problem-feedback.js';
+import type { ExaminerStrategyView, FeedbackMessage, FeedbackRequest } from '../../shared/problem-feedback.js';
 import { Markdown } from '../markdown.js';
 import { RationaleSymbolBar } from '../RationaleSymbolBar.js';
 import { appendConclusion, conclusionText, toSubmittedText, type SymbolMark } from '../rationale-tools.js';
+import { currentStrategyPosition, initialStrategyState, nextStrategyParagraph, openStrategy, strategyBubbles, strategyHighlights, strategyLeadText, strategyStage } from '../examiner-strategy-state.js';
 import { composerState, sequenceState, waitingKind, waitingText, type WaitingKind } from '../problem-composer-state.js';
 import type { DiagnosticFeedbackRequest, DiagnosticFeedbackView } from './types.js';
 import { PassagePane, QuestionPane, paneFromFeedback } from './QuestionPanes.js';
@@ -19,7 +20,7 @@ export function HeaderActions({ back, finished, backToResult }: { back?: (() => 
     {backToResult && <div className="workbench-actions"><button type="button" data-testid="back-to-result-card" onClick={backToResult}>← 결과로 돌아가기</button></div>}</>;
 }
 
-export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = false, backToResult }: {
+export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = false, backToResult, loadStrategy }: {
   load: () => Promise<DiagnosticFeedbackView>; send: (request: DiagnosticFeedbackRequest) => Promise<DiagnosticFeedbackView>;
   /** 이 문항의 검토가 끝난 뒤 보이는 버튼 이름과 동작(지문 결과 화면으로 돌아가기). */
   nextLabel: string; next: () => void;
@@ -29,6 +30,8 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
   readOnly?: boolean;
   /** 결과 카드의 "정답 해설 보기"로 들어온 읽기 전용 화면에서 결과 화면으로 돌아간다. */
   backToResult?: (() => void) | undefined;
+  /** 읽기 전용 화면에서 출제자 전략을 읽기 전용으로 불러와 대화 칸에 보인다(풀이 세션은 건드리지 않는다). */
+  loadStrategy?: (() => Promise<ExaminerStrategyView>) | undefined;
 }): React.JSX.Element {
   const [view, setView] = useState<DiagnosticFeedbackView | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
@@ -41,6 +44,8 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
   const [revealed, setRevealed] = useState(0);
   const [released, setReleased] = useState(false);
   const [pane, setPane] = useState('chat');
+  const [strategy, setStrategy] = useState<ExaminerStrategyView>({ available: false });
+  const [strategyState, setStrategyState] = useState(initialStrategyState);
   const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const previousView = useRef<DiagnosticFeedbackView | null>(null);
   const previousButtons = useRef<{ id: string; label: string; disabled: boolean }[]>([]);
@@ -62,6 +67,13 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
     return () => { active = false; };
   }, []);
   useEffect(() => {
+    if (!loadStrategy) return;
+    let active = true;
+    loadStrategy().then(s => { if (!active) return; setStrategy(s); if (s.available) setStrategyState(openStrategy(initialStrategyState, s.firstPosition, s.choices)); })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : String(reason)); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
     if (view && pending && view.evaluationStatus !== 'PROCESSING' && view.revision > pending.expectedRevision) { setPending(null); setDraft(''); setOmit(false); }
   }, [view?.revision, view?.evaluationStatus, pending]);
   // 이 문항의 첫 판정이 아직이면(judgmentPending) 대기 말풍선을 보이며 열릴 때까지 다시 불러온다.
@@ -73,7 +85,7 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
     const timer = window.setTimeout(() => { setRevealed(sequence.visibleCount + 1); setReleased(false); }, sequence.delayMs);
     return () => window.clearTimeout(timer);
   }, [view?.transcript.length, revealed, released, sequence.visibleCount, sequence.delayMs]);
-  useEffect(() => { chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'auto' }); }, [sequence.visibleCount, sequence.showDots, pending?.transitionId, waiting, view?.phase, view?.transcript.length]);
+  useEffect(() => { chat.current?.scrollTo({ top: chat.current.scrollHeight, behavior: 'auto' }); }, [sequence.visibleCount, sequence.showDots, pending?.transitionId, waiting, view?.phase, view?.transcript.length, strategyState]);
   useEffect(() => {
     if (!view || (view.evaluationStatus !== 'PROCESSING' && !view.judgmentPending) || busy) return;
     let active = true;
@@ -147,15 +159,26 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
     void dispatch(correction ? { type: 'CORRECT', errorId: view!.activeErrorId!, text } : selection ? { type: 'SELECT', choiceId: choice!, rationale: evidence } : { type: 'RATIONALE', rationale: evidence });
   }
   const question = paneFromFeedback(view);
+  const strategyChoices = strategy.available ? strategy.choices : [];
+  const stage = strategy.available ? strategyStage(strategyState, strategyChoices) : null;
+  const strategyPosition = currentStrategyPosition(strategyState);
+  const strategyBubbleList = strategy.available ? strategyBubbles(strategyState, strategyChoices) : [];
+  const strategyMarks = (() => { const last = strategyBubbleList.filter(b => !b.end).at(-1); return last ? strategyHighlights(last.text, view.question.passageText) : []; })();
+  const pickChoice = (choiceId: string) => {
+    if (stage === null) { setChoice(choiceId); return; }
+    const position = view.question.choices.find(c => c.choiceId === choiceId)?.position;
+    if (position !== undefined && strategy.available) setStrategyState(openStrategy(strategyState, position, strategy.choices));
+  };
   return <main className="reading-workbench problem-lab-workbench diag-workbench" data-pane={pane}>
     <header className="workbench-header"><div className="lab-strip-lead"><h1 className="diag-header-title">{view.title} {view.questionNumber}번</h1></div>
       <HeaderActions back={back} finished={finished} backToResult={backToResult} /></header>
     <nav className="workbench-tabs" aria-label="문제 화면 전환">{[['source', '지문'], ['problem', '문제'], ['chat', '대화']].map(([id, title]) =>
       <button key={id} aria-pressed={pane === id} onClick={() => setPane(id!)}>{title}</button>)}</nav>
     <div className="workbench-columns" ref={columns}>
-      <PassagePane question={question} highlights={[...view.correctionHighlights, ...sectionMarks]} />
-      <QuestionPane question={question} selectedId={choice ?? (selection ? null : view.selectedChoiceId)} enabled={!readOnly && view.phase === 'AWAITING_RESELECTION' && !waiting && !pending}
-        onPick={setChoice} highlights={[...view.correctionHighlights, ...sectionMarks]} />
+      <PassagePane question={question} highlights={stage ? strategyMarks : [...view.correctionHighlights, ...sectionMarks]} />
+      <QuestionPane question={question} selectedId={stage && strategyPosition !== null ? view.question.choices.find(c => c.position === strategyPosition)?.choiceId ?? null : choice ?? (selection ? null : view.selectedChoiceId)}
+        enabled={stage !== null || (!readOnly && view.phase === 'AWAITING_RESELECTION' && !waiting && !pending)}
+        onPick={pickChoice} highlights={[...view.correctionHighlights, ...sectionMarks]} />
       <section className="workbench-pane chat-pane" aria-label="응답과 피드백">
         <header className="pane-header"><h2>생각을 나누는 공간</h2></header>
         <div className="chat-scroll lab-chat-scroll" ref={chat} aria-label="대화 기록">
@@ -169,8 +192,11 @@ export function FeedbackScreen({ load, send, nextLabel, next, back, readOnly = f
           {(waiting || pending) && <article className="chat-message tutor lab-waiting" role="status" aria-live="polite"><small>피드백</small>
             <p>{waitingText(waitClock.kind, waitClock.elapsedMs, pending?.transitionId ?? view.sessionId)}<span className="lab-waiting-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p></article>}
           {view.result?.answerRevealed && view.result.answer && <article className="lab-answer-reveal"><h3>정답 {view.result.answer.position}번</h3><p>{view.result.answer.text}</p></article>}
+          {stage && strategy.available && <article className="chat-message tutor" data-testid="strategy-lead"><small>피드백</small><p>{strategyLeadText(strategy.stemPolarity)}</p></article>}
+          {strategyBubbleList.map(b => <article className="chat-message tutor" data-testid="strategy-bubble" key={b.key}><small>{b.label}</small>{b.end ? <p>{b.text}</p> : <Markdown text={b.text} />}</article>)}
         </div>
-        {readOnly ? <div className="chat-footer diag-composer"><p className="diag-muted" role="status">읽기 전용(지나온 화면)</p></div> : <div className="chat-footer diag-composer">
+        {readOnly ? <div className="chat-footer diag-composer"><p className="diag-muted" role="status">{stage ? '출제자 전략(읽기 전용)' : '읽기 전용(지나온 화면)'}</p>
+          {stage === 'READING' && <div className="diag-actions"><button type="button" className="primary" data-testid="strategy-next" onClick={() => setStrategyState(nextStrategyParagraph(strategyState, strategyChoices))}>다음</button></div>}</div> : <div className="chat-footer diag-composer">
           <div className="diag-composer-top"><div role={composer.notice.kind === 'error' ? 'alert' : 'status'} className="lab-composer-notice">{noticeText}</div>
             {composer.actions.check && <button type="button" className="diag-omit" aria-pressed={omit} disabled={composer.actions.checkDisabled} onClick={() => setOmit(old => !old)}>근거 미제출</button>}</div>
           {!finished && <><label className="lab-sr-only" htmlFor="diag-feedback-response">{composer.input.label}</label>
