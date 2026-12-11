@@ -2,7 +2,7 @@
 
 - 날짜: YYYY-MM-DD
 - 작성: Claude
-- 실행: Codex
+- 실행: executor 하위 에이전트(sonnet)
 - 관련 결정: `memory/decisions/D-xxxx-...md`
 
 ## 목표
